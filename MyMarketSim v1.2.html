@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyMarketSim v1.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: app shell (same family as MyKalshi Top 10 / MyCrypto Arbitrage) — left menu pane with project folders + main work area; popups for configuration. */
+:root{
+  --bg:#F3F5F8; --panel:#FFFFFF; --side:#E9EDF3; --line:#D9DFE7; --ink:#162030; --muted:#5D6B7E; --soft:#EBEFF4;
+  --accent:#2457A6; --accent-ink:#FFFFFF; --good:#127A4B; --good-bg:#DDF1E6; --bad:#B4342C; --bad-bg:#FBE3E0; --warn:#8A5A00; --warn-bg:#FFF2D6;
+  --scrim:rgba(16,22,32,.5); --on-solid:#FFFFFF;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F151E; --panel:#161E2A; --side:#121A25; --line:#283447; --ink:#E4EAF2; --muted:#93A1B5; --soft:#1D2735;
+  --accent:#6E9DE8; --accent-ink:#0D1420; --good:#4CC38A; --good-bg:#14301F; --bad:#F07A70; --bad-bg:#3A1B19; --warn:#E9B44C; --warn-bg:#352812;
+  --scrim:rgba(0,0,0,.6); --on-solid:#0D1420; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F151E; --panel:#161E2A; --side:#121A25; --line:#283447; --ink:#E4EAF2; --muted:#93A1B5; --soft:#1D2735;
+  --accent:#6E9DE8; --accent-ink:#0D1420; --good:#4CC38A; --good-bg:#14301F; --bad:#F07A70; --bad-bg:#3A1B19; --warn:#E9B44C; --warn-bg:#352812;
+  --scrim:rgba(0,0,0,.6); --on-solid:#0D1420; color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;margin:0}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:1.25rem} h2{font-size:1.05rem;letter-spacing:.02em} h3{font-size:.95rem}
+p{margin:0} a{color:var(--accent)}
+.label{font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.hint{color:var(--muted);font-size:.8rem}
+.mono,.num,td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+button{font-weight:600;font-size:.82rem;border-radius:6px;padding:7px 14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;min-height:34px}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{background:var(--bad);color:var(--on-solid);border-color:var(--bad)}
+button.mini{padding:4px 10px;font-size:.75rem;min-height:28px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=number],input[type=url],textarea,select{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--bg);width:100%;font-size:16px}
+@media(min-width:821px){input[type=text],input[type=number],input[type=url],textarea,select{font-size:.86rem}}
+textarea{font-family:var(--f-mono);font-size:.78rem;min-height:110px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:var(--accent)}
+
+.shell{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand h1{font-size:1.25rem;line-height:1.15}
+.brand .by{color:var(--muted);font-size:.76rem}
+.nav{display:grid;gap:2px}
+.nav>button,.nav summary{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:6px;font-weight:600;font-size:.86rem;color:var(--ink);cursor:pointer;list-style:none;min-height:36px}
+.nav summary::-webkit-details-marker{display:none}
+.nav>button:hover,.nav summary:hover{background:var(--soft)}
+.nav>button[aria-current="page"]{background:var(--panel);box-shadow:inset 3px 0 0 var(--accent)}
+.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+.nav details>summary .chev{margin-left:auto;transition:transform .15s;color:var(--muted);font-size:.7rem}
+.nav details[open]>summary .chev{transform:rotate(90deg)}
+.nav .cnt{font-family:var(--f-mono);font-size:.7rem;color:var(--muted);font-weight:500}
+.sub{display:grid;gap:2px;padding:4px 0 6px 12px;margin-left:16px;border-left:1px solid var(--line)}
+.sub>button{border:0;background:transparent;text-align:left;padding:6px 8px;border-radius:5px;font-size:.82rem;font-weight:500;cursor:pointer;min-height:30px}
+.sub>button:hover{background:var(--soft)}
+.sub>button[aria-current="true"]{background:var(--panel);color:var(--accent);font-weight:600;box-shadow:inset 2px 0 0 var(--accent)}
+.side-foot{margin-top:auto;display:grid;gap:4px;font-size:.74rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.menu-btn{display:none}
+.main{min-width:0;padding-inline:20px;padding-block:16px 40px;display:grid;gap:14px;align-content:start}
+.topbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.controls,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.statusbox{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden}
+.sb-label{display:flex;align-items:center;padding:6px 12px;background:var(--soft);border-right:1px solid var(--line);font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sb-items{display:flex;flex-wrap:wrap;gap:4px 0;align-items:center;padding:5px 4px;min-width:0;flex:1}
+.sb-item{display:inline-flex;align-items:center;gap:6px;padding:2px 12px;border-left:1px solid var(--soft);font-size:.8rem;white-space:nowrap}
+.sb-item:first-child{border-left:0}
+.sb-item .k{font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.sb-dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sb-dot.on{background:var(--good);box-shadow:0 0 0 3px var(--good-bg)} .sb-dot.busy{background:var(--warn);box-shadow:0 0 0 3px var(--warn-bg)}
+.pbar{width:120px;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.gear{width:16px;height:16px;flex:none;vertical-align:-3px;fill:currentColor}
+.busy .gear{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.runbtn{display:inline-flex;align-items:center;gap:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:12px;min-width:0;align-content:start;transition:opacity .2s}
+.dim .panel,.dim .kpis{opacity:.55}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ph h2{display:flex;align-items:center;gap:6px}
+.info{all:unset;box-sizing:border-box;cursor:pointer;width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;color:var(--muted);border:1px solid var(--line);font:600 .72rem var(--f-mono);flex:none}
+.info:hover,.info[aria-expanded="true"]{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.info:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.explain{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:.82rem;line-height:1.5;border-left:3px solid var(--accent)}
+.explain b{font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:1px;min-width:0;align-content:start}
+.kpi .v{font-family:var(--f-mono);font-size:1.12rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .s{color:var(--muted);font-size:.68rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.bad .v{color:var(--bad)} .kpi.good .v{color:var(--good)}
+.kpiwrap{display:grid;gap:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:14px}
+.two.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.82rem}
+th{text-align:left;font-size:.64rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--soft);vertical-align:middle}
+th.n,td.n{text-align:right;white-space:nowrap}
+tr.best td{background:var(--good-bg)}
+td input{min-height:30px;padding:3px 6px}
+.field{display:grid;gap:4px}
+.field label,.flabel{font-size:.75rem;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.field label .mono{color:var(--ink)}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chk{display:flex;gap:8px;align-items:center;font-size:.84rem}
+.group{display:grid;gap:10px;padding-top:10px;border-top:1px solid var(--soft)}
+.group>h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.fun{display:grid;gap:5px}
+.frow{display:grid;grid-template-columns:130px minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:.8rem}
+.ftrack{height:16px;background:var(--soft);border-radius:4px;overflow:hidden}
+.ffill{height:100%;background:var(--accent);border-radius:4px;transition:width .4s}
+.ffill.r{background:var(--bad)}
+.fig{position:relative;min-height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.list{margin:0;padding-left:18px;display:grid;gap:5px}
+pre.out{white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:12px;font:.78rem/1.55 var(--f-mono);margin:0;overflow-wrap:anywhere}
+.tag{font-size:.68rem;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.tag.good{background:var(--good-bg);color:var(--good)} .tag.bad{background:var(--bad-bg);color:var(--bad)} .tag.warn{background:var(--warn-bg);color:var(--warn)}
+.banner{border-radius:8px;padding:9px 14px;background:var(--warn-bg);color:var(--warn);font-size:.85rem}
+.banner.info{background:var(--soft);color:var(--ink)}
+.tl{list-style:none;padding:0;margin:0}.tl li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--soft);font-size:.84rem}
+.tl li.done span:last-child{text-decoration:line-through;color:var(--muted)}
+.wk{font-family:var(--f-mono);font-size:.74rem;color:var(--muted);min-width:46px}
+.hm td.c{text-align:right;font-family:var(--f-mono);font-size:.76rem;white-space:nowrap}
+.modal{position:fixed;inset:0;background:var(--scrim);display:grid;place-items:center;padding:16px;z-index:20;overflow-y:auto}
+.dialog{background:var(--panel);border:1px solid var(--line);border-radius:10px;width:min(100%,760px);max-height:calc(100vh - 32px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dbody{padding:16px 18px;overflow-y:auto;display:grid;gap:14px;align-content:start}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center;padding:12px 18px;border-top:1px solid var(--line)}
+.dfoot .result{margin-right:auto;font-size:.8rem}
+.about-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:.88rem}
+.about-dl dt{color:var(--muted)} .about-dl dd{margin:0}
+@media (max-width:1100px){.two,.two.even{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:820px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;inset:0 auto 0 0;width:min(86vw,300px);z-index:15;transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.3)}
+  .side.open{transform:none}
+  .menu-btn{display:inline-flex}
+  .statusbox{flex-direction:column}.sb-label{border-right:0;border-bottom:1px solid var(--line);padding:5px 12px}
+}
+@media (max-width:520px){.main{padding-inline:12px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid{grid-template-columns:minmax(0,1fr)}.frow{grid-template-columns:100px minmax(0,1fr) 40px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--muted);font-size:.72rem}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="gear" viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></symbol></svg>
+<div class="shell">
+  <aside class="side" id="side" aria-label="Menu">
+    <div class="brand"><h1>MyMarketSim</h1><span class="by">v<span class="mono">1.2</span> · by Gustavo Salazar</span></div>
+    <nav class="nav" aria-label="Main">
+      <button data-view="sim" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Phase 1 · Simulate</button>
+      <button data-view="price"><svg class="ico" viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>Price scenarios</button>
+      <button data-view="launch"><svg class="ico" viewBox="0 0 24 24"><path d="M5 19c2-6 6-11 14-14-3 8-8 12-14 14z"/><path d="M9 15l-3-3"/></svg>Phase 2 · Launch</button>
+      <button data-view="projects"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>All projects</button>
+      <div id="folders"></div>
+      <details>
+        <summary><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Configuration<span class="chev" aria-hidden="true">▶</span></summary>
+        <div class="sub">
+          <button data-open="mAssume">Model assumptions</button>
+          <button data-open="mImport">Import folder listing</button>
+          <button data-open="mIO">Export / import projects</button>
+          <button id="theme">Theme: System</button>
+        </div>
+      </details>
+      <button data-view="help"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17h.01"/></svg>Help</button>
+      <button data-view="about"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7h.01"/></svg>About</button>
+    </nav>
+    <div class="side-foot"><span>Simulated market: 1,000 prospects</span><span>Model output — not market data</span><span>Saved in this browser only</span></div>
+  </aside>
+
+  <main class="main" id="main">
+    <header class="topbar">
+      <div class="row"><button class="menu-btn" id="menuBtn" aria-controls="side" aria-expanded="false">Menu</button><h2 id="viewTitle" style="font-size:1.2rem">Phase 1 · Simulate</h2></div>
+      <div class="controls">
+        <select id="proj" aria-label="Project" style="width:auto;max-width:280px"></select>
+        <button class="runbtn" id="opTop" title="Find the best price and strategy"><svg class="gear"><use href="#gear"/></svg><span>Optimize</span></button>
+        <button class="primary runbtn" id="run"><svg class="gear"><use href="#gear"/></svg><span>Re-run simulation</span></button>
+      </div>
+    </header>
+    <section class="statusbox" aria-label="Status"><span class="sb-label">Status</span><div class="sb-items">
+      <span class="sb-item"><span class="sb-dot on" id="sDot"></span><b id="sState">Ready</b></span>
+      <span class="sb-item"><span class="pbar"><i id="sBar"></i></span><span class="mono" id="sPct">—</span></span>
+      <span class="sb-item"><span class="k">Project</span><b id="sProj"></b></span>
+      <span class="sb-item"><span class="k">Folder</span><span id="sFold"></span></span><span class="sb-item"><span class="k">Projects</span><span class="mono" id="sCount"></span></span>
+      <span class="sb-item"><span class="k">Runs</span><span class="mono">40 × 1,000</span></span>
+      <span class="sb-item"><span class="k">Last run</span><span class="mono" id="sTime">—</span></span>
+    </div></section>
+
+    <!-- ===== SIMULATE ===== -->
+    <div id="vSim" class="view" style="display:grid;gap:14px">
+      <section class="panel" id="opPanel">
+        <div class="ph"><h2>Optimizer <button class="info" data-info="optim" aria-expanded="false" aria-label="Explain">i</button></h2>
+          <div class="row" style="align-items:end">
+            <div class="field" style="width:230px"><label for="opObj">Goal</label><select id="opObj"><option value="profit">Max expected profit</option><option value="safe">Max worst-case profit (P10)</option><option value="buyers">Max buyers while breaking even</option></select></div>
+            <div class="field" style="width:140px"><label for="opCap">Ad budget cap $</label><input id="opCap" type="number" min="0" step="100" value="2000"></div>
+            <button class="primary runbtn" id="opRun"><svg class="gear"><use href="#gear"/></svg><span>Optimize</span></button>
+          </div></div>
+        <div class="explain" data-for="optim" hidden></div>
+        <p class="hint" id="opIdle">Searches list price, launch discount, free trial, guarantee and the budget for each channel to find the best strategy for your goal, then checks it on 40 fresh runs.</p>
+        <div id="opOut" style="display:grid;gap:12px" hidden>
+          <h3 id="opHead"></h3>
+          <section class="kpis" id="opK"></section>
+          <div class="two even">
+            <div class="tw"><table id="opT"></table></div>
+            <div style="display:grid;gap:10px;align-content:start"><ul class="list" id="opV"></ul><pre class="out" id="opRecs"></pre>
+              <div class="row"><button class="primary" id="opApply">Apply optimized strategy</button><button id="opCopy">Copy recommendations</button><span class="hint" id="opMsg"></span></div></div>
+          </div>
+        </div>
+      </section>
+      <div class="kpiwrap"><div class="ph"><h2 id="headline">Simulating…</h2><button class="info" data-info="kpis" aria-expanded="false" aria-label="Explain">i</button></div><div class="explain" data-for="kpis" hidden></div>
+      <section class="kpis" id="kpis" aria-label="Results"></section></div>
+      <div class="two">
+        <section class="panel" id="inputs">
+          <div class="ph"><h2>Offer &amp; budget <button class="info" data-info="inputs" aria-expanded="false" aria-label="Explain">i</button></h2><span class="hint">Results update as you change inputs</span></div>
+          <div class="explain" data-for="inputs" hidden></div>
+          <div class="fgrid">
+            <div class="field"><label for="pModel">Pricing</label><select id="pModel"><option value="one">One-time</option><option value="sub">Monthly subscription</option></select></div>
+            <div class="field"><label for="pPrice">List price $</label><input id="pPrice" type="number" min="1" step="1"></div>
+          </div>
+          <div class="field" id="churnBox"><label for="pChurn">Monthly churn <span class="mono" id="vChurn"></span></label><input id="pChurn" type="range" min="2" max="30" step="1"></div>
+          <div class="field"><label for="pDisc">Launch discount <span class="mono" id="vDisc"></span></label><input id="pDisc" type="range" min="0" max="60" step="5"></div>
+          <div class="row"><label class="chk"><input type="checkbox" id="pTrial">Free trial / free tier</label><label class="chk"><input type="checkbox" id="pGuar">Money-back guarantee</label></div>
+          <div class="field"><label for="pQual">Product &amp; landing-page quality <span class="mono" id="vQual"></span></label><input id="pQual" type="range" min="10" max="100" step="5"></div>
+          <div class="field"><label for="pProof">Social proof (demo, reviews, track record) <span class="mono" id="vProof"></span></label><input id="pProof" type="range" min="0" max="100" step="5"></div>
+          <div class="group"><h3>Ad budget · total <span class="mono" id="vTot"></span></h3><div id="budgets" style="display:grid;gap:8px"></div></div>
+          <details class="group"><summary class="flabel" style="cursor:pointer">Costs</summary>
+            <div class="fgrid" style="margin-top:8px">
+              <div class="field"><label for="pFee">Processor %</label><input id="pFee" type="number" step="0.1" min="0"></div>
+              <div class="field"><label for="pFeeFix">+ $ per transaction</label><input id="pFeeFix" type="number" step="0.05" min="0"></div>
+              <div class="field"><label for="pComm">Affiliate commission %</label><input id="pComm" type="number" step="1" min="0"></div>
+              <div class="field"><label for="pVar">Cost per customer $</label><input id="pVar" type="number" step="1" min="0"></div>
+              <div class="field"><label for="pFixed">Fixed launch costs $</label><input id="pFixed" type="number" step="10" min="0"></div>
+            </div>
+            <p class="hint" style="margin-top:6px">Processor default is 2.9% + $0.30. Set your processor's current rates.</p>
+          </details>
+        </section>
+        <section class="panel">
+          <div class="ph"><h2>Where the 1,000 went <button class="info" data-info="funnel" aria-expanded="false" aria-label="Explain">i</button></h2><span class="hint">average of 40 runs</span></div>
+          <div class="explain" data-for="funnel" hidden></div>
+          <div class="fun" id="funnel"></div>
+          <h3 style="margin-top:4px">Lost, by reason</h3>
+          <div class="fun" id="lossBars"></div>
+        </section>
+      </div>
+      <div class="two even">
+        <section class="panel">
+          <div class="ph"><h2>Price vs. profit <button class="info" data-info="pcurve" aria-expanded="false" aria-label="Explain">i</button></h2><button class="mini" data-view="price">Full price scenarios →</button></div>
+          <div class="explain" data-for="pcurve" hidden></div>
+          <p class="hint" id="priceNote"></p>
+          <div class="fig"><svg id="pc" role="img" aria-label="Profit by price"></svg></div>
+        </section>
+        <section class="panel">
+          <div class="ph"><h2>Expert analysis <button class="info" data-info="analysis" aria-expanded="false" aria-label="Explain">i</button></h2><button class="danger mini" id="askAI" hidden>Ask Claude for a review</button></div>
+          <div class="explain" data-for="analysis" hidden></div>
+          <ul class="list" id="findings"></ul>
+          <p class="hint" id="aiMsg"></p><div id="aiOut"></div>
+        </section>
+      </div>
+      <section class="panel">
+        <div class="ph"><h2>Channels <button class="info" data-info="channels" aria-expanded="false" aria-label="Explain">i</button></h2></div>
+        <div class="explain" data-for="channels" hidden></div>
+        <div class="tw"><table id="chT"></table></div>
+      </section>
+      <div class="two even">
+        <section class="panel">
+          <div class="ph"><h2>Segments <button class="info" data-info="segments" aria-expanded="false" aria-label="Explain">i</button></h2></div>
+          <div class="explain" data-for="segments" hidden></div>
+          <table class="stack" id="sgT"></table>
+        </section>
+        <section class="panel">
+          <div class="ph"><h2>Recommendations for your prompt <button class="info" data-info="recs" aria-expanded="false" aria-label="Explain">i</button></h2><button class="primary mini" id="cpRecs">Copy</button></div>
+          <div class="explain" data-for="recs" hidden></div>
+          <pre class="out" id="recs"></pre>
+        </section>
+      </div>
+      <section class="panel">
+        <div class="ph"><h2>How the numbers are calculated <button class="info" data-info="math" aria-expanded="false" aria-label="Explain">i</button></h2></div>
+        <div class="explain" data-for="math" hidden></div>
+        <pre class="out" id="math"></pre>
+      </section>
+    </div>
+
+    <!-- ===== PRICE SCENARIOS ===== -->
+    <div id="vPrice" class="view" style="display:grid;gap:14px" hidden>
+      <section class="panel">
+        <div class="ph"><h2>Scenario range <button class="info" data-info="srange" aria-expanded="false" aria-label="Explain">i</button></h2><span class="hint" id="scNote"></span></div>
+        <div class="explain" data-for="srange" hidden></div>
+        <div class="row" style="align-items:end">
+          <div class="field" style="width:120px"><label for="scMin">Lowest price $</label><input id="scMin" type="number" min="1" step="1"></div>
+          <div class="field" style="width:120px"><label for="scMax">Highest price $</label><input id="scMax" type="number" min="1" step="1"></div>
+          <div class="field" style="width:110px"><label for="scSteps">Price points</label><select id="scSteps"><option>10</option><option selected>16</option><option>24</option></select></div>
+          <div class="field" style="width:110px"><label for="scRuns">Runs / price</label><select id="scRuns"><option>10</option><option selected>20</option><option>40</option></select></div>
+          <button class="primary runbtn" id="scRun"><svg class="gear"><use href="#gear"/></svg><span>Run price scenarios</span></button>
+        </div>
+      </section>
+      <div class="kpiwrap"><div class="ph"><h2 id="scHead">Price scenarios</h2><button class="info" data-info="skpi" aria-expanded="false" aria-label="Explain">i</button></div><div class="explain" data-for="skpi" hidden></div><section class="kpis" id="scK"></section></div>
+      <section class="panel">
+        <div class="ph"><h2>Expected profit by price <button class="info" data-info="schart" aria-expanded="false" aria-label="Explain">i</button></h2><span class="hint">line = average · band = P10–P90 · green dot = best</span></div>
+        <div class="explain" data-for="schart" hidden></div>
+        <div class="fig" style="min-height:320px"><svg id="scC" role="img" aria-label="Profit range by price"></svg></div>
+      </section>
+      <section class="panel">
+        <div class="ph"><h2>Scenario table <button class="info" data-info="stable" aria-expanded="false" aria-label="Explain">i</button></h2></div>
+        <div class="explain" data-for="stable" hidden></div>
+        <div class="tw"><table id="scT"></table></div>
+      </section>
+      <div class="two even">
+        <section class="panel">
+          <div class="ph"><h2>Price × discount matrix <button class="info" data-info="matrix" aria-expanded="false" aria-label="Explain">i</button></h2></div>
+          <div class="explain" data-for="matrix" hidden></div>
+          <div class="tw"><table class="hm" id="scM"></table></div>
+        </section>
+        <section class="panel">
+          <div class="ph"><h2>Pricing verdict &amp; tiers <button class="info" data-info="tiers" aria-expanded="false" aria-label="Explain">i</button></h2></div>
+          <div class="explain" data-for="tiers" hidden></div>
+          <ul class="list" id="scV"></ul>
+          <pre class="out" id="scRecs"></pre>
+          <div class="row"><button class="primary mini" id="scCopy">Copy pricing recommendations</button></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ===== LAUNCH ===== -->
+    <div id="vLaunch" class="view" style="display:grid;gap:14px" hidden>
+      <div class="kpiwrap"><div class="ph"><h2 id="lHead">Launch plan</h2><button class="info" data-info="ltgt" aria-expanded="false" aria-label="Explain">i</button></div><div class="explain" data-for="ltgt" hidden></div><section class="kpis" id="tgt"></section></div>
+      <div class="two even">
+        <section class="panel"><div class="ph"><h2>Positioning <button class="info" data-info="pos" aria-expanded="false" aria-label="Explain">i</button></h2></div><div class="explain" data-for="pos" hidden></div>
+          <textarea id="posTxt" aria-label="Positioning statement" style="min-height:150px;font-family:var(--f-body);font-size:.86rem"></textarea></section>
+        <section class="panel"><div class="ph"><h2>Launch offer <button class="info" data-info="offer" aria-expanded="false" aria-label="Explain">i</button></h2></div><div class="explain" data-for="offer" hidden></div><ul class="list" id="offerL"></ul></section>
+      </div>
+      <section class="panel">
+        <div class="ph"><h2>Budget plan <button class="info" data-info="bud" aria-expanded="false" aria-label="Explain">i</button></h2><div class="row"><label class="hint" for="launchBud">Launch budget $</label><input id="launchBud" type="number" min="0" step="50" style="width:120px"></div></div>
+        <div class="explain" data-for="bud" hidden></div>
+        <div class="tw"><table id="budT"></table></div>
+      </section>
+      <div class="two even">
+        <section class="panel"><div class="ph"><h2>90-day launch checklist <button class="info" data-info="tl" aria-expanded="false" aria-label="Explain">i</button></h2><span class="hint" id="tlCount"></span></div><div class="explain" data-for="tl" hidden></div><ul class="tl" id="tl"></ul></section>
+        <section class="panel"><div class="ph"><h2>Compliance &amp; risk checks <button class="info" data-info="comp" aria-expanded="false" aria-label="Explain">i</button></h2></div><div class="explain" data-for="comp" hidden></div><ul class="tl" id="comp"></ul></section>
+      </div>
+      <div class="two even">
+        <section class="panel"><div class="ph"><h2>Ad &amp; post copy <button class="info" data-info="copy" aria-expanded="false" aria-label="Explain">i</button></h2></div><div class="explain" data-for="copy" hidden></div>
+          <div class="fgrid"><div class="field"><label for="cpCh">Channel</label><select id="cpCh"></select></div><div class="field"><label for="cpAng">Angle</label><select id="cpAng"><option value="pain">Pain</option><option value="outcome">Outcome</option><option value="proof">Proof / demo</option><option value="offer">Offer</option></select></div></div>
+          <pre class="out" id="copyOut"></pre>
+          <div class="row"><button class="mini" id="cpCopy">Copy</button><button class="danger mini" id="aiCopy" hidden>Draft 3 variants with Claude</button><span class="hint" id="aiCopyMsg"></span></div><div id="aiCopyOut"></div></section>
+        <section class="panel"><div class="ph"><h2>UTM link builder <button class="info" data-info="utm" aria-expanded="false" aria-label="Explain">i</button></h2></div><div class="explain" data-for="utm" hidden></div>
+          <div class="field"><label for="uUrl">Landing page URL</label><input id="uUrl" type="url" placeholder="https://yoursite.com/product"></div>
+          <div class="fgrid"><div class="field"><label for="uSrc">Source</label><input id="uSrc" type="text" placeholder="reddit"></div><div class="field"><label for="uMed">Medium</label><input id="uMed" type="text" placeholder="community"></div><div class="field"><label for="uCmp">Campaign</label><input id="uCmp" type="text"></div><div class="field"><label for="uCnt">Content</label><input id="uCnt" type="text" placeholder="pain-v1"></div></div>
+          <pre class="out" id="uOut"></pre><div class="row"><button class="mini" id="uCopy">Copy link</button></div></section>
+      </div>
+      <section class="panel">
+        <div class="ph"><h2>Live results vs. simulation <button class="info" data-info="trk" aria-expanded="false" aria-label="Explain">i</button></h2></div>
+        <div class="explain" data-for="trk" hidden></div>
+        <form id="trF" class="row" style="align-items:end">
+          <div class="field" style="width:80px"><label for="trW">Week</label><input id="trW" type="number" min="1" value="1"></div>
+          <div class="field" style="width:190px"><label for="trC">Channel</label><select id="trC"></select></div>
+          <div class="field" style="width:100px"><label for="trS">Spend $</label><input id="trS" type="number" min="0"></div>
+          <div class="field" style="width:90px"><label for="trK">Clicks</label><input id="trK" type="number" min="0"></div>
+          <div class="field" style="width:90px"><label for="trN">Sales</label><input id="trN" type="number" min="0"></div>
+          <div class="field" style="width:110px"><label for="trR">Revenue $</label><input id="trR" type="number" min="0"></div>
+          <button class="primary" type="submit">Add week</button>
+        </form>
+        <div class="tw"><table id="trT"></table></div>
+        <div class="tw"><table id="trV"></table></div>
+      </section>
+    </div>
+
+    <!-- ===== PROJECTS ===== -->
+    <div id="vProjects" class="view" style="display:grid;gap:14px" hidden>
+      <div class="banner info">claude.ai Projects and your computer's folders can't be read from a web page. This list was built from your ~/Applications (by category) and ~/Projects folders on 2026-11-23, plus your published apps. Third-party tools, client folders, mining files and older duplicates were left out. Add anything new from <b>Configuration → Import folder listing</b>.</div>
+      <div class="two">
+        <section class="panel"><div class="ph"><h2>Projects &amp; applications <button class="info" data-info="plist" aria-expanded="false" aria-label="Explain">i</button></h2><button class="primary mini" id="newP">+ New</button></div>
+          <div class="explain" data-for="plist" hidden></div>
+          <div class="tw"><table id="pT"></table></div></section>
+        <section class="panel"><div class="ph"><h2>Edit project <button class="info" data-info="pedit" aria-expanded="false" aria-label="Explain">i</button></h2><button class="mini" id="delP">Delete</button></div>
+          <div class="explain" data-for="pedit" hidden></div>
+          <div class="field"><label for="pName">Name</label><input id="pName" type="text"></div>
+          <div class="fgrid">
+            <div class="field"><label for="pFolder">Folder</label><input id="pFolder" type="text" list="fList"><datalist id="fList"></datalist></div>
+            <div class="field"><label for="pCat">Market</label><select id="pCat"></select></div>
+          </div>
+          <div class="field"><label for="pDesc">What it does (one line)</label><input id="pDesc" type="text"></div>
+          <div class="field"><label for="pPain">Buyer's pain</label><input id="pPain" type="text"></div>
+          <div class="field"><label for="pOut">Outcome promised</label><input id="pOut" type="text"></div>
+          <div class="field"><label for="pLink">Link or path</label><input id="pLink" type="text"></div>
+          <p class="hint">Changing the market resets the audience segments to that market's defaults.</p>
+        </section>
+      </div>
+    </div>
+
+    <div id="vHelp" class="view" style="display:grid;gap:14px" hidden>
+      <section class="panel"><h2>How MyMarketSim works</h2><div id="helpBody" style="display:grid;gap:10px;max-width:80ch"></div></section>
+    </div>
+    <div id="vAbout" class="view" style="display:grid;gap:14px" hidden>
+      <section class="panel"><h2>About</h2><dl class="about-dl"><dt>App</dt><dd>MyMarketSim v1.2</dd><dt>Author</dt><dd>Gustavo Salazar</dd><dt>Model</dt><dd>Agent-based Monte Carlo, 1,000 synthetic prospects per run, seeded and repeatable</dd><dt>Data</dt><dd>Stays in this browser (localStorage). Optional "Ask Claude" sends the project summary and results to Claude when you click it.</dd><dt>Limits</dt><dd>Assumptions are editable model inputs, not market benchmarks. Use results to compare options, not as a forecast.</dd></dl></section>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="mAssume" hidden><div class="dialog"><div class="dhead"><h2>Model assumptions</h2><button class="mini" data-close>Close</button></div><div class="dbody">
+  <p class="hint">These are model inputs, not market data. Edit them to match your own numbers. Changes apply to the current project.</p>
+  <h3>Channels</h3><div class="tw"><table id="asCh"></table></div>
+  <p class="hint">Reach cost: $ per prospect that reaches ~63% of people who use that channel. Engagement: chance a reached person clicks or replies during the campaign. Trust: credibility the channel adds.</p>
+  <h3>Segments</h3><div class="tw"><table id="asSg"></table></div>
+  <p class="hint">WTP = median one-time willingness to pay in $ (monthly plans use WTP ÷ 4). Need and skepticism are 0–1. Shares are normalized.</p>
+</div><div class="dfoot"><button class="primary" data-close>Done</button></div></div></div>
+
+<div class="modal" id="mImport" hidden><div class="dialog"><div class="dhead"><h2>Import folder listing</h2><button class="mini" data-close>Close</button></div><div class="dbody">
+  <p>Run this on your Linux machine and paste the output below. Each folder becomes a project (duplicates by name are skipped).</p>
+  <pre class="out" id="cmd">for d in ~/Applications ~/Projects; do find "$d" -mindepth 1 -maxdepth 2 -type d \
+  -not -path '*/.*' -not -name 'venv' -not -name '__pycache__' -not -name 'node_modules' 2>/dev/null; done</pre>
+  <div class="row"><button class="mini" id="cpCmd">Copy command</button></div>
+  <div class="field"><label for="impTxt">Paste folder paths (one per line)</label><textarea id="impTxt" placeholder="/home/gus/Applications/Trading/MyKalshiTop10"></textarea></div>
+  <div class="fgrid"><div class="field"><label for="impCat">Market for new items</label><select id="impCat"></select></div><div class="field"><label for="impLeaf">Use</label><select id="impLeaf"><option value="leaf">Deepest folders only (apps, not category folders)</option><option value="all">Every folder</option></select></div></div>
+</div><div class="dfoot"><span class="result" id="impMsg"></span><button class="primary" id="impGo">Import</button></div></div></div>
+
+<div class="modal" id="mIO" hidden><div class="dialog"><div class="dhead"><h2>Export / import projects</h2><button class="mini" data-close>Close</button></div><div class="dbody">
+  <textarea id="io" aria-label="Projects JSON" style="min-height:240px"></textarea>
+</div><div class="dfoot"><span class="result" id="ioMsg"></span><button id="exp">Fill with export</button><button id="cpIo">Copy</button><button class="primary" id="imp">Import (replace)</button></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>!isFinite(n)?'n/a':(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+const money2=n=>!isFinite(n)?'n/a':(n<0?'−$':'$')+Math.abs(n).toFixed(2);
+const pct=n=>(isFinite(n)?(n*100).toFixed(1):'0.0')+'%';
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const LS={get(k,d){try{const v=localStorage.getItem('mms2_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('mms2_'+k,JSON.stringify(v))}catch(e){}}};
+async function copy(t,el){try{await navigator.clipboard.writeText(t);if(el)el.textContent='Copied.'}catch(e){if(el)el.textContent='Copy blocked — select the text and copy manually.'}}
+
+/* ---------- data ---------- */
+const CH=[
+ {id:'search',n:'Search ads',cost:1.0,eng:.27,trust:.05,cta:'Try it now'},
+ {id:'social',n:'Social ads',cost:.5,eng:.10,trust:0,cta:'Learn more'},
+ {id:'community',n:'Communities',cost:.25,eng:.18,trust:.08,cta:'Feedback welcome'},
+ {id:'video',n:'YouTube / content',cost:.6,eng:.15,trust:.12,cta:'Link in description'},
+ {id:'email',n:'Email / newsletter',cost:.15,eng:.30,trust:.06,cta:'Get it today'},
+ {id:'aff',n:'Affiliates / influencers',cost:.8,eng:.18,trust:.15,cta:'Use my link'}];
+const REASONS=['Not reached','Ignored the message','Not a fit / low need',"Didn't trust it",'Price too high','Undecided / trial lapsed','Refunded'];
+const CATS={cert:'IT certification prep',test:'Test prep (ASVAB / general)',trading:'Trading software / tools',localai:'AI / developer tool',b2b:'Business / B2B software',general:'Consumer utility'};
+const SEGS={
+ cert:[['Career changers',.35,35,.7,.5,[.8,.6,.7,.8,.4,.5]],['Military / DoD 8140 workforce',.25,45,.8,.45,[.6,.5,.8,.6,.5,.4]],['College students',.25,18,.55,.55,[.5,.8,.7,.8,.3,.6]],['Working IT pros',.15,50,.6,.6,[.8,.4,.6,.6,.6,.4]]],
+ test:[['Enlistment candidates',.45,25,.75,.45,[.7,.8,.6,.8,.3,.6]],['Re-testers for line scores',.2,35,.8,.5,[.7,.6,.8,.7,.4,.5]],['Parents of candidates',.2,30,.5,.55,[.7,.8,.3,.5,.5,.4]],['JROTC & educators',.15,60,.5,.6,[.6,.4,.5,.4,.7,.3]]],
+ trading:[['New retail traders',.35,40,.6,.5,[.5,.8,.7,.8,.3,.7]],['Prop-firm / funded traders',.35,90,.75,.7,[.6,.6,.8,.7,.5,.6]],['Systematic hobbyists',.2,120,.6,.8,[.7,.3,.8,.6,.6,.4]],['Full-time pros',.1,220,.5,.85,[.6,.2,.5,.4,.7,.3]]],
+ localai:[['AI hobbyists',.4,20,.6,.5,[.5,.5,.9,.8,.4,.5]],['Privacy-focused pros',.3,45,.65,.6,[.7,.4,.6,.6,.5,.4]],['Developers',.2,30,.5,.7,[.7,.3,.9,.6,.5,.4]],['Small businesses',.1,90,.5,.65,[.7,.5,.4,.4,.6,.5]]],
+ b2b:[['Solo operators / consultants',.35,40,.65,.55,[.6,.8,.6,.6,.5,.7]],['Agencies',.25,120,.7,.65,[.8,.5,.6,.5,.6,.6]],['SMB owners & office managers',.3,60,.5,.6,[.7,.7,.4,.5,.5,.5]],['Finance / admin staff',.1,80,.55,.6,[.8,.4,.4,.4,.6,.4]]],
+ general:[['Early adopters',.3,40,.6,.5,[.6,.6,.7,.7,.5,.5]],['Mainstream buyers',.5,25,.45,.6,[.7,.8,.4,.5,.4,.6]],['Power users',.2,80,.7,.65,[.7,.4,.7,.6,.6,.4]]]};
+const mkSegs=cat=>(SEGS[cat]||SEGS.general).map(([n,share,wtp,need,skep,aff])=>({n,share,wtp,need,skep,aff:[...aff]}));
+const mkCh=()=>Object.fromEntries(CH.map(c=>[c.id,{cost:c.cost,eng:c.eng,trust:c.trust}]));
+let uid=Date.now();
+const mkP=(folder,name,desc,pain,out,cat,model,price,link='')=>({id:'p'+(uid++),folder,name,desc,pain,out,cat,model,price,link,churn:10,disc:20,trial:model==='sub',guar:model==='one',qual:.7,proof:.3,
+ budget:{search:150,social:150,community:50,video:100,email:25,aff:50},fee:2.9,feeFix:.3,comm:30,varc:model==='sub'?2:1,fixed:300,segs:mkSegs(cat),ch:mkCh()});
+const NEEDS='Describe this app in one line';
+const AP='Applications / ',SEED=[
+ mkP(AP+'Business','MyBusinessAdmin','Small-business admin app: work orders, one-click work-order-to-invoice, email','juggling work orders, invoices and email in separate tools','turn a work order into an invoice in one click and send it','b2b','one',49,'~/Applications/Business/MyBusinessAdmin_v1.0'),
+ mkP(AP+'Business','MyCRMPro','Self-hosted real-estate CRM, marketing automation and website builder for Realtors (English/Spanish)','paying monthly for a CRM, an email tool and a website builder separately','run leads, follow-ups and your listing site from one self-hosted app','b2b','sub',39,'~/Applications/Business/MyCRMPro'),
+ mkP(AP+'Business','MyFundingReady','Business funding-readiness workbook: entity, ownership and filing facts in one place','scrambling for entity and ownership documents when applying for funding','have every funding-application fact organized before you apply','b2b','one',29,'~/Applications/Business/MyBusinessAdmin_installers/MyFundingReady_v1.0.html'),
+ mkP(AP+'Business','MyLeadFinder','Local-first lead finder, email validator and cold-email sender for Instagram follower leads','paying per lead for prospect lists','build validated lead lists and campaigns from your own tool','b2b','sub',29,'~/Applications/Business/MyLeadFinder'),
+ mkP(AP+'Finance','Budget & Credit Management Pro','Budget and credit manager with debt payoff plan and calendar export','not knowing which debt to pay first or where the budget leaks','see a month-by-month payoff plan and budget in one place','general','one',19,'~/Applications/Finance/Credit Optimization'),
+ mkP(AP+'Finance','Gus+ Mortgage Calculator','Mortgage calculator','not knowing the real monthly cost of a home','see the full monthly payment before you shop','general','one',5,'https://claude.ai/artifact/RPtqW9xEGAVcGLGhgyy56F'),
+ mkP(AP+'Finance','MyCrypto Arbitrage','Monitors a selectable bank of crypto exchanges and finds price gaps for the same coin','checking exchanges by hand for price gaps','see cross-exchange price gaps and exchange speed in one dashboard','trading','sub',29,'https://claude.ai/artifact/8mZtu67SNckJybuLGWNq7e'),
+ mkP(AP+'Learning','MyS+ Exam Preparator','CompTIA Security+ practice app: 1,038 questions, 38 simulations, objective-focused drills',"not knowing if you're ready for the Security+ SY0-701 exam",'practice by objective and see a readiness score before exam day','cert','one',29,'https://claude.ai/artifact/HnohVvDCqqurxfcawndU8P'),
+ mkP(AP+'Learning','MyASVAB Exam Preparator','ASVAB practice: CAT and paper-format simulations, 950+ questions, AFQT and line-score estimates','walking into the ASVAB without knowing your AFQT or line scores','practice in CAT format and see AFQT and branch line-score estimates','test','one',19,'https://claude.ai/artifact/7Jzpyq9Rxwx1Qq38L9e81X'),
+ mkP(AP+'Mobile','MyLoopSort','Conveyor sorting puzzle game for Android','the same old puzzle games','play quick conveyor-sorting puzzles anywhere','general','one',3,'~/Applications/Mobile/MyLoopSort'),
+ mkP(AP+'Mobile','MyPhoneHub','Phone mirroring app for Linux (AppImage)','reaching for your phone every time it buzzes while you work','see and control your phone from your Linux desktop','general','one',15,'~/Applications/Mobile/MyPhoneHub'),
+ mkP(AP+'Mobile','MySignal Toolkit','Android Wi-Fi analyzer with grid/GPS heatmap plus satellite finder, no third-party libraries','guessing where Wi-Fi is weak or where to aim a dish','map Wi-Fi strength and find satellites from your phone','general','one',5,'~/Applications/Mobile/MyWiFiAnalyzer_v2.5'),
+ mkP(AP+'Trading','MyKalshi Top 10','Kalshi app ranking the 10 contracts the market prices as most likely; paper, demo or real trading','scrolling hundreds of Kalshi markets to find the strongest odds','see the top 10 markets by probability on one screen and act on your own rules','trading','sub',19,'https://claude.ai/artifact/ACTN5MEggSX3sGPtrMZZVW'),
+ mkP(AP+'Trading','MyOptionTrading','Daily options dashboard plus an ORB strategy for NinjaTrader 8','piecing together a daily options plan from scattered tools','review the day\'s options setup and run an opening-range strategy','trading','sub',19,'https://claude.ai/artifact/PB7omHyfTAvUJyjnyoZz58'),
+ mkP(AP+'Trading','Sweep Flow Analyzer','Liquidity-sweep dashboard with AVWAP, order flow and volume profile','guessing whether a liquidity sweep is real or a trap','read sweeps with AVWAP, order flow and volume profile in one view','trading','sub',29,'https://claude.ai/artifact/NW7F9mRFG6Bv1DUf4ns7ug'),
+ mkP(AP+'Trading','ScoreConfluence (NinjaTrader 8)','Confluence-scored NinjaTrader 8 strategy with built-in risk limits','manual execution mistakes and rule slips on funded accounts','run a rules-based NT8 strategy with daily loss and drawdown guards','trading','one',199,'~/Applications/Trading'),
+ mkP(AP+'Trading','ROBOTEdge Funded Payout Planner','LucidFlex 50K funded-account payout planner (trailing drawdown, consistency, payout rules)','losing a funded account to drawdown or consistency rules before payout','plan daily risk around drawdown, consistency and payout rules','trading','one',39,'~/Applications/Trading/RoboTrader'),
+ mkP(AP+'Trading','Pocket Option Analytics','Captures Pocket Option charts from Chrome, rebuilds the candle series and computes indicators','not knowing which of your trades and setups actually work','see indicators and trade stats rebuilt from your own Pocket Option charts','trading','one',29,'~/Applications/Trading/Pocket Option'),
+ mkP(AP+'Trading','Pocket Option Live Bot','Automated Pocket Option bot with strategy files and install scripts','clicking trades by hand and breaking your own rules','run your strategy rules automatically on a demo account first','trading','one',49,'~/Applications/Trading/Trading Bot'),
+ mkP(AP+'Trading','Trade Recovery Strategy','Martingale recovery calculator: Python app and Chrome side-panel extension with CSV export','recalculating recovery stakes by hand after a loss','see the next stake and total exposure instantly','trading','one',19,'~/Applications/Trading/Trading Recovery'),
+ mkP(AP+'Trading','NQ → QQQ Lead–Lag Dashboard','Dashboard tracking NQ futures moves ahead of QQQ','missing the moment NQ moves before QQQ','see NQ→QQQ lead–lag signals on one screen','trading','sub',19,'~/Applications/Trading/Trailing Trader'),
+ mkP(AP+'Trading','TradingView Strategy Pack','Pine Script strategies: MySupernova, Superjump, TrendLine Confluence, supply/demand zones, First Candle, OR Sweep MSS FVG','building TradingView strategies from scratch','load ready-made Pine strategies and backtest them on your own charts','trading','one',49,'~/Applications/Trading/TradingView Indicators'),
+ mkP(AP+'Trading','PO Favorites Reader','Chrome extension that reads your Pocket Option favorites list','copying your Pocket Option favorites by hand','export your favorites list in one click','trading','one',5,'~/Applications/Utilities/Fav Ext'),
+ mkP(AP+'Utilities','GExplorer','Dual-pane, keyboard-first file manager for Ubuntu 24.04 with tabs, breadcrumbs, a background queue and themes','slow, mouse-driven file management on Linux','manage files fast with dual panes, tabs and a background operation queue','general','one',15,'~/Applications/Utilities/GSExplorer'),
+ mkP(AP+'Utilities','MyCAC Linux Setup','Sets up a USB CAC reader and DoD CAC for web authentication on Ubuntu 24.04 / 26.04, all browsers','spending hours getting a CAC reader working on Linux','set up CAC web authentication in every browser with one script','general','one',15,'~/Applications/Utilities/MyCaC Linux'),
+ mkP(AP+'Utilities','MyBootDeck','Multi-ISO bootable USB builder with a GRUB dashboard for Legacy BIOS and UEFI','reflashing a USB stick for every ISO','copy ISOs onto one USB and pick any of them at boot','general','one',15,'~/Applications/Utilities/MyMultiboot'),
+ mkP(AP+'Utilities','MyVBox Installer','Installs Oracle VirtualBox 7.2 and the matching Extension Pack on Ubuntu 24.04 / 26.04','fighting repo keys and version mismatches when installing VirtualBox','install VirtualBox and its Extension Pack with one script','general','one',5,'~/Applications/Utilities/MyVBox'),
+ mkP(AP+'Utilities','MyAccountDeck','Linux tray app and dashboard to switch between Claude Code, Codex CLI, Claude and ChatGPT accounts with usage per account','logging in and out of AI accounts and losing track of usage','switch AI accounts in one click and see usage per account','localai','one',15,'~/Applications/Utilities/MyAccountDeck'),
+ mkP(AP+'Utilities','MyGitPublisher','Audit, fix and publish any local app folder to GitHub with secret scanning and license checks','leaking secrets or license problems when publishing to GitHub','audit and publish a folder to GitHub safely in one flow','localai','one',29,'~/Applications/Utilities/MyGitPublisher'),
+ mkP(AP+'Utilities','MySysPilot','System information dashboard for Debian / Ubuntu','digging through terminal commands to see system health','see system information on one dashboard','general','one',9,'~/Applications/Utilities/mysyspilot'),
+ mkP(AP+'Utilities','MyGSNotes+','Professional notebook manager','notes scattered across apps','keep notebooks organized in one app','general','one',9,'https://claude.ai/artifact/VZWCBh4cLbuEhx3iJuKcxL'),
+ mkP(AP+'Utilities','Mnemonic Password Generator','Generates memorable mnemonic passwords','choosing between strong passwords and ones you can remember','create strong passwords you can actually remember','general','one',3,'~/Applications/Utilities/Mnemonic Password Generator'),
+ mkP(AP+'Utilities','MyPhotoCommands','Library of photo-editing prompt commands for AI image tools','writing photo-editing prompts from scratch every time','pick a proven photo-editing command and paste it','general','one',9,'https://claude.ai/artifact/EAzaoZbbsnxawDE6vkstiw'),
+ mkP(AP+'Utilities','Google AI Launchpad','Launcher console for Google AI tools, grouped by category','hunting for the right Google AI tool and its link','open any Google AI tool from one launcher','localai','one',5,'https://claude.ai/artifact/LYkPohKykSSfZMVMJN3ca4'),
+ mkP(AP+'Utilities','MyToneGenerator','Android tone, beat and noise generator with presets by category','installing ad-filled apps just to play a tone or white noise','play tones, beats and noise from clean presets','general','one',3,'~/Applications/Utilities/MyToneGenerator'),
+ mkP('Projects','MyModelLibrary','Local AI model library: install, organize and chat with GGUF / llama.cpp models','juggling GGUF files, folders and command lines to run local models','install, organize and chat with local models from one app','localai','one',19),
+ mkP('Projects','GMX Inbox Cleaner','Python IMAP cleaner for GMX mail with a terminal dashboard','a GMX inbox buried in old mail','clean an inbox in bulk with rules and a live dashboard','general','one',9,'~/Projects/gmx_cleaner.py'),
+ mkP('Projects','Bookmark Cleaner','Python script that cleans browser bookmark exports','thousands of messy, duplicate bookmarks','get a clean bookmarks file you can re-import','general','one',5,'~/Projects/bookmark_cleaner.py'),
+ mkP('Projects','AppBackup & Restore','Shell scripts that back up and restore all installed applications on Ubuntu','rebuilding a Linux machine app by app','back up every installed app and restore it in one run','general','one',5,'~/Projects/appbackup.sh')];
+let P=LS.get('projects',null)||SEED,cur=LS.get('cur',(P.find(p=>p.name==='MyS+ Exam Preparator')||P[0]).id);
+if(!P.find(p=>p.id===cur))cur=P[0].id;
+const proj=()=>P.find(p=>p.id===cur);
+const save=()=>{LS.set('projects',P);LS.set('cur',cur)};
+const RES={},SCN={};
+
+/* ---------- simulation ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+function simOnce(p,seed,priceO,budO){
+ const r=rng(seed),N=1000,segs=p.segs,tot=segs.reduce((a,s)=>a+(+s.share||0),0)||1;
+ const sub=p.model==='sub',price=priceO??+p.price,eff=price*(1-p.disc/100),B=budO||p.budget;
+ const months=sub?Array.from({length:12},(_,m)=>(1-p.churn/100)**m).reduce((a,b)=>a+b,0):1;
+ const revPer=eff*months,spend=CH.reduce((a,c)=>a+(+B[c.id]||0),0);
+ const st={reached:0,engaged:0,fit:0,trusted:0,afford:0,bought:0,kept:0},lost=REASONS.map(()=>0);
+ const bySeg=segs.map(()=>({n:0,kept:0,lost:REASONS.map(()=>0)})),byCh=CH.map(()=>({reached:0,kept:0}));
+ const pr=CH.map(c=>1-Math.exp(-(+B[c.id]||0)/((+p.ch[c.id].cost||1)*N)));
+ for(let i=0;i<N;i++){
+  let x=r()*tot,si=0;while(si<segs.length-1&&(x-=(+segs[si].share||0))>0)si++;
+  const s=segs[si];bySeg[si].n++;
+  const wtp=(sub?s.wtp/4:s.wtp)*Math.exp(.5*gauss(r)),need=cl(+s.need+.15*gauss(r)),skep=cl(+s.skep+.15*gauss(r));
+  const lose=k=>{lost[k]++;bySeg[si].lost[k]++};
+  const reached=[];for(let j=0;j<CH.length;j++)if(r()<pr[j]*s.aff[j]){reached.push(j);byCh[j].reached++}
+  if(!reached.length){lose(0);continue}st.reached++;
+  const eng=reached.filter(j=>r()<cl(p.ch[CH[j].id].eng*(.4+need)*(.5+s.aff[j])));
+  if(!eng.length){lose(1);continue}st.engaged++;
+  if(r()>cl(need*(.5+.5*p.qual)+(p.trial?.1:0))){lose(2);continue}st.fit++;
+  const ts=.2+.35*p.proof+Math.max(...eng.map(j=>+p.ch[CH[j].id].trust))+(p.guar?.1:0)+(p.trial?.12:0);
+  if(r()>1/(1+Math.exp(-(ts-skep)*6))){lose(3);continue}st.trusted++;
+  if(wtp<eff){lose(4);continue}st.afford++;
+  if(r()>(.55+.3*p.qual)*(p.trial?.65:1)){lose(5);continue}st.bought++;
+  if(r()<.02+.08*(1-p.qual)+(p.guar?.03:0)){lose(6);continue}
+  st.kept++;bySeg[si].kept++;byCh[eng[Math.floor(r()*eng.length)]].kept++;
+ }
+ const revenue=st.kept*revPer,fees=revenue*p.fee/100+st.kept*months*p.feeFix,comm=byCh[5].kept*revPer*p.comm/100,varc=st.kept*p.varc;
+ return{st,lost,bySeg,byCh,revenue,fees,comm,varc,spend,months,eff,revPer,profit:revenue-fees-comm-varc-spend-p.fixed};
+}
+const q=(v,qq)=>{const s=[...v].sort((a,b)=>a-b);return s[Math.round(qq*(s.length-1))]};
+const mean=v=>v.reduce((a,b)=>a+b,0)/(v.length||1);
+function stats(p,price,n,seed0,bud){
+ const R=[];for(let k=0;k<n;k++)R.push(simOnce(p,seed0+k,price,bud));
+ const pf=R.map(x=>x.profit),kp=R.map(x=>x.st.kept);
+ return{price:price??+p.price,net:R[0].eff,kept:mean(kp),revenue:mean(R.map(x=>x.revenue)),profit:mean(pf),p10:q(pf,.1),p90:q(pf,.9),win:pf.filter(x=>x>0).length/n,spend:R[0].spend};
+}
+let progT=0,progD=0;
+const yieldUI=()=>new Promise(r=>setTimeout(r,0));
+function setBusy(on,frac,label){
+ $('#main').classList.toggle('dim',on);
+ $$('.runbtn').forEach(b=>{b.classList.toggle('busy',on);b.disabled=on});
+ $('#sDot').className='sb-dot '+(on?'busy':'on');$('#sState').textContent=on?(label||'Simulating…'):'Ready';
+ $('#sBar').style.width=Math.round((on?frac:1)*100)+'%';$('#sPct').textContent=on?Math.round(frac*100)+'%':'100%';
+}
+async function step(label){progD++;if(progD%6===0){setBusy(true,progD/progT,label);await yieldUI()}}
+
+async function runMC(p){
+ progT=40+12*2+6*12;progD=0;
+ const R=[];for(let k=0;k<40;k++){R.push(simOnce(p,1000+k));await step('Simulating 1,000 prospects…')}
+ const m=f=>R.reduce((a,x)=>a+f(x),0)/R.length;
+ const o={st:{},lost:REASONS.map((_,i)=>m(x=>x.lost[i])),
+  seg:p.segs.map((_,i)=>({n:m(x=>x.bySeg[i].n),kept:m(x=>x.bySeg[i].kept),lost:REASONS.map((_,j)=>m(x=>x.bySeg[i].lost[j]))})),
+  ch:CH.map((_,i)=>({reached:m(x=>x.byCh[i].reached),kept:m(x=>x.byCh[i].kept)})),
+  revenue:m(x=>x.revenue),fees:m(x=>x.fees),comm:m(x=>x.comm),varc:m(x=>x.varc),profit:m(x=>x.profit),
+  keptP:[q(R.map(x=>x.st.kept),.1),q(R.map(x=>x.st.kept),.9)],profitP:[q(R.map(x=>x.profit),.1),q(R.map(x=>x.profit),.9)],
+  spend:R[0].spend,months:R[0].months,eff:R[0].eff,revPer:R[0].revPer};
+ for(const k in R[0].st)o.st[k]=m(x=>x.st[k]);
+ const mults=[.3,.45,.6,.75,.9,1,1.15,1.3,1.5,1.75,2,2.5];o.curve=[];
+ for(const mu of mults){o.curve.push(stats(p,+p.price*mu,12,5000));await step('Testing prices…');await step()}
+ o.best=o.curve.reduce((a,b)=>b.profit>a.profit?b:a);
+ const base=stats(p,undefined,12,5000).profit;o.marg=[];
+ for(const c of CH){const b=+p.budget[c.id]||0,d=Math.max(100,b*.25);o.marg.push((stats(p,undefined,12,5000,{...p.budget,[c.id]:b+d}).profit-base)/d);for(let i=0;i<12;i++)await step('Testing channels…')}
+ return o;
+}
+
+/* ---------- analysis ---------- */
+function analyze(p,o){
+ const F=[],Rc=[],K=o.st.kept,sp=o.spend,cac=K?sp/K:Infinity;
+ const ltv=o.revPer*(1-p.fee/100)-o.months*p.feeFix-p.varc;
+ const segRate=o.seg.map((s,i)=>({i,n:p.segs[i].n,rate:s.n?s.kept/s.n:0})).sort((a,b)=>b.rate-a.rate);
+ const best=segRate[0],worst=segRate[segRate.length-1];
+ const chs=CH.map((c,i)=>({c,i,spend:+p.budget[c.id]||0,marg:o.marg[i]}));
+ const byM=[...chs].sort((a,b)=>b.marg-a.marg),top=byM[0],bot=[...chs].filter(x=>x.spend>0).sort((a,b)=>a.marg-b.marg)[0];
+ const reach=o.st.reached/1000;
+ if(reach<.6){F.push(`Reach is the bottleneck: ${pct(1-reach)} of the 1,000 never saw the offer.`);Rc.push(`Raise ${top.c.n} budget by ${money(Math.max(100,top.spend*.25))} (best marginal return in the simulation).`)}
+ const inF=o.st.reached||1,big=[1,2,3,4,5,6].map(k=>({k,v:o.lost[k]})).sort((a,b)=>b.v-a.v)[0],share=big.v/inF;
+ const adv={
+  1:[`${pct(share)} of reached prospects ignored the message — the hook is the weak point.`,`Rewrite ad hooks around the pain: "${p.pain}". Test 3 hooks per channel.`],
+  2:[`${pct(share)} of reached prospects were not a fit — targeting is too broad.`,`Narrow targeting and copy to "${best.n}" (best conversion, ${pct(best.rate)}).`],
+  3:[`${pct(share)} of reached prospects didn't trust the offer — proof is the gap.`,`Add proof on the landing page: 60–90 s demo video, real user reviews${p.trial?'':', a free tier or trial'}${p.guar?'':', a money-back guarantee'}.`],
+  4:[`${pct(share)} of reached prospects rejected the net price of ${money2(o.eff)}.`,`Add a lower entry tier or test a lower price; the simulated profit peak is ${money2(o.best.price)}.`],
+  5:[`${pct(share)} of reached prospects stalled at checkout${p.trial?' or let the trial lapse':''}.`,`Add a real launch deadline and a 3-email follow-up sequence${p.trial?'; add in-trial onboarding emails':''}.`],
+  6:[`${pct(share)} of buyers refunded — quality or expectations are off.`,`Fix onboarding and set expectations in copy before scaling spend.`]};
+ F.push('Biggest leak after reach: '+adv[big.k][0]);Rc.push(adv[big.k][1]);
+ if(Math.abs(o.best.price-p.price)/p.price>.1)Rc.push(`Change price from ${money2(+p.price)} to about ${money2(o.best.price)} (simulated profit ${money(o.best.profit)} vs ${money(o.curve[5].profit)}); see Price scenarios.`);
+ F.push(`Best segment: ${best.n} converts at ${pct(best.rate)}; weakest: ${worst.n} at ${pct(worst.rate)}.`);
+ if(bot&&bot.marg<0)Rc.push(`Cut or cap ${bot.c.n}: each extra $1 there loses ${money2(-bot.marg)}; move that money to ${top.c.n}.`);
+ else if(top.marg>0)Rc.push(`Shift budget toward ${top.c.n}: each extra $1 returns ${money2(top.marg)} profit.`);
+ const ratio=isFinite(cac)?ltv/cac:0;
+ F.push(`CAC ${money2(cac)} vs net customer value ${money2(ltv)} → LTV:CAC ${ratio.toFixed(2)} (3.0 is a common rule-of-thumb target).`);
+ if(o.profit<0){const be=ltv>0?Math.ceil((sp+p.fixed)/ltv):Infinity;F.push(`Loss-making at this setup: needs ${isFinite(be)?be:'∞'} kept buyers to break even vs ${K.toFixed(1)} simulated.`)}
+ if(p.model==='one'&&ltv<60)Rc.push(`Add an upsell or bundle (annual updates, pro add-on) to raise value per customer above ${money2(ltv)}.`);
+ if(p.model==='sub'&&p.churn>=10)Rc.push(`Cut churn below ${p.churn}%/mo: offer an annual plan at ~2 months free and add in-app progress tracking.`);
+ if(p.proof<.4)Rc.push('Raise social proof before paid scale: recruit 5–10 beta users for honest reviews and a public demo.');
+ return{F,Rc,cac,ltv,ratio,best,top,bot};
+}
+
+/* ---------- sidebar folders & project select ---------- */
+const FOLD=()=>[...new Set(P.map(p=>p.folder||'Projects'))].sort((a,b)=>(a==='Projects')-(b==='Projects')||a.localeCompare(b));
+function renderNav(){
+ const groups=FOLD(),open=LS.get('open',{}),cf=proj().folder;
+ $('#folders').innerHTML=groups.map(g=>{const items=P.filter(p=>(p.folder||'Projects')===g),lab=g.replace('Applications / ','');return`<details data-g="${esc(g)}"${open[g]||g===cf?' open':''}><summary><svg class="ico" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>${esc(lab)} <span class="cnt">${items.length}</span><span class="chev" aria-hidden="true">▶</span></summary><div class="sub">${items.map(p=>`<button data-pid="${esc(p.id)}"${p.id===cur?' aria-current="true"':''}>${esc(p.name)}</button>`).join('')}</div></details>`}).join('');
+ $('#proj').innerHTML=groups.map(g=>`<optgroup label="${esc(g)}">${P.filter(p=>(p.folder||'Projects')===g).map(p=>`<option value="${esc(p.id)}"${p.id===cur?' selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
+ $('#fList').innerHTML=groups.map(g=>`<option value="${esc(g)}">`).join('');
+}
+$('#folders').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(b)selectProject(b.dataset.pid)});
+$('#folders').addEventListener('toggle',e=>{const d=e.target.closest('details');if(!d)return;const o=LS.get('open',{});o[d.dataset.g]=d.open;LS.set('open',o)},true);
+$('#proj').addEventListener('change',e=>selectProject(e.target.value));
+function selectProject(id){cur=id;save();renderNav();fillInputs();fillEditor();closeMenu();renderOpt();schedule(true)}
+
+/* ---------- inputs ---------- */
+const fields=[['pModel','model'],['pPrice','price','n'],['pChurn','churn','n'],['pDisc','disc','n'],['pQual','qual','p'],['pProof','proof','p'],['pFee','fee','n'],['pFeeFix','feeFix','n'],['pComm','comm','n'],['pVar','varc','n'],['pFixed','fixed','n']];
+$('#budgets').innerHTML=CH.map(c=>`<div class="field"><label for="b_${c.id}">${esc(c.n)} <span class="mono" id="vb_${c.id}"></span></label><input id="b_${c.id}" type="range" min="0" max="1500" step="25"></div>`).join('');
+function fillInputs(){
+ const p=proj();fields.forEach(([id,k,t])=>{$('#'+id).value=t==='p'?Math.round(p[k]*100):p[k]});
+ $('#pTrial').checked=!!p.trial;$('#pGuar').checked=!!p.guar;CH.forEach(c=>$('#b_'+c.id).value=p.budget[c.id]||0);labels();
+ $('#sProj').textContent=p.name;$('#sFold').textContent=p.folder||'Projects';$('#sCount').textContent=P.length;
+}
+function labels(){
+ const p=proj();$('#vChurn').textContent=p.churn+'%';$('#vDisc').textContent=p.disc+'%';$('#vQual').textContent=Math.round(p.qual*100);$('#vProof').textContent=Math.round(p.proof*100);
+ CH.forEach(c=>$('#vb_'+c.id).textContent=money(p.budget[c.id]||0));$('#vTot').textContent=money(CH.reduce((a,c)=>a+(+p.budget[c.id]||0),0));$('#churnBox').hidden=p.model!=='sub';
+}
+$('#inputs').addEventListener('input',e=>{
+ const p=proj(),id=e.target.id,f=fields.find(x=>x[0]===id);
+ if(f){const[,k,t]=f;let v=e.target.value;if(t==='n')v=+v||0;if(t==='p')v=(+v)/100;if(k==='price'&&v<=0)return;p[k]=v}
+ else if(id==='pTrial')p.trial=e.target.checked;else if(id==='pGuar')p.guar=e.target.checked;
+ else if(id.startsWith('b_'))p.budget[id.slice(2)]=+e.target.value;else return;
+ labels();schedule();
+});
+
+/* ---------- run orchestration ---------- */
+let tmr,busy=false,pending=false;
+function schedule(now){clearTimeout(tmr);tmr=setTimeout(()=>{save();run()},now?0:350)}
+async function run(){
+ if(busy){pending=true;return}busy=true;setBusy(true,0);
+ const p=proj();
+ try{const o=await runMC(p);o.A=analyze(p,o);RES[p.id]=o;delete SCN[p.id];renderSim();
+  const v=curView();if(v==='launch')renderLaunch();if(v==='price')await runScen();}
+ catch(err){console.error(err)}
+ busy=false;setBusy(false,1);$('#sTime').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ if(pending){pending=false;run()}
+}
+$('#run').addEventListener('click',()=>{if(curView()==='price')runScenBtn();else run()});
+
+/* ---------- render simulate ---------- */
+const kpiHTML=k=>k.map(([l,v,s,cls])=>`<div class="kpi ${cls||''}"><span class="label">${esc(l)}</span><span class="v">${esc(v)}</span><span class="s">${esc(s)}</span></div>`).join('');
+function renderSim(){
+ const p=proj(),o=RES[p.id];if(!o)return;const A=o.A,K=o.st.kept,sub=p.model==='sub';
+ $('#headline').textContent=`${p.name}: ${K.toFixed(0)} of 1,000 buy — ${o.profit>=0?'profit':'loss'} ${money(o.profit)}`;
+ const s1k=K?o.spend/K*1000:Infinity;
+ $('#kpis').innerHTML=kpiHTML([['Buyers kept',K.toFixed(1),`P10–P90 ${o.keptP[0]}–${o.keptP[1]}`],['Conversion',pct(K/1000),'of 1,000 prospects'],
+  [sub?'Revenue (12 mo)':'Revenue',money(o.revenue),`${money2(o.eff)} net${sub?'/mo':''}`],['Ad spend',money(o.spend),'+ '+money(p.fixed)+' fixed'],
+  ['Net profit',money(o.profit),`P10–P90 ${money(o.profitP[0])} to ${money(o.profitP[1])}`,o.profit<0?'bad':'good'],
+  ['CAC',money2(A.cac),'ad spend ÷ buyers'],['ROAS',o.spend?(o.revenue/o.spend).toFixed(2)+'×':'n/a','revenue ÷ ad spend',o.revenue<o.spend?'bad':''],
+  ['LTV : CAC',A.ratio.toFixed(2),'target ≥ 3.0',A.ratio<1?'bad':A.ratio>=3?'good':''],['Spend for 1,000 sales',money(s1k),'linear estimate']]);
+ const st=o.st,stages=[['Prospects',1000],['Reached',st.reached],['Engaged',st.engaged],['Good fit',st.fit],['Trusted it',st.trusted],['Could afford',st.afford],['Bought',st.bought],['Kept (no refund)',st.kept]];
+ $('#funnel').innerHTML=stages.map(([l,v])=>`<div class="frow"><span>${esc(l)}</span><div class="ftrack"><div class="ffill" style="width:${v/10}%"></div></div><span class="num" style="text-align:right">${v.toFixed(0)}</span></div>`).join('');
+ $('#lossBars').innerHTML=REASONS.map((r,i)=>`<div class="frow"><span>${esc(r)}</span><div class="ftrack"><div class="ffill r" style="width:${o.lost[i]/10}%"></div></div><span class="num" style="text-align:right">${o.lost[i].toFixed(0)}</span></div>`).join('');
+ $('#priceNote').textContent=`Now ${money2(+p.price)} → ${money(o.curve[5].profit)}. Peak ${money2(o.best.price)} → ${money(o.best.profit)} (${o.best.kept.toFixed(0)} buyers).`;
+ drawCurve($('#pc'),o.curve,+p.price,o.best);
+ $('#chT').innerHTML='<thead><tr><th>Channel</th><th class="n">Spend</th><th class="n">Reached</th><th class="n">Buyers</th><th class="n">CAC</th><th class="n">ROAS</th><th class="n">Profit per +$1</th></tr></thead><tbody>'+
+  CH.map((c,i)=>{const s=+p.budget[c.id]||0,b=o.ch[i].kept;return`<tr><td>${esc(c.n)}</td><td class="n">${money(s)}</td><td class="n">${o.ch[i].reached.toFixed(0)}</td><td class="n">${b.toFixed(1)}</td><td class="n">${s&&b?money2(s/b):'—'}</td><td class="n">${s?(b*o.revPer/s).toFixed(2)+'×':'—'}</td><td class="n ${o.marg[i]<0?'neg':'pos'}">${money2(o.marg[i])}</td></tr>`}).join('')+'</tbody>';
+ $('#sgT').innerHTML='<thead><tr><th>Segment</th><th class="n">Prospects</th><th class="n">Buyers</th><th class="n">Conv.</th><th>Main loss</th></tr></thead><tbody>'+
+  o.seg.map((s,i)=>{const mi=s.lost.indexOf(Math.max(...s.lost));return`<tr><td>${esc(p.segs[i].n)}</td><td class="n">${s.n.toFixed(0)}</td><td class="n">${s.kept.toFixed(1)}</td><td class="n">${pct(s.n?s.kept/s.n:0)}</td><td>${esc(REASONS[mi])}</td></tr>`}).join('')+'</tbody>';
+ $('#findings').innerHTML=A.F.map(f=>`<li>${esc(f)}</li>`).join('');
+ setRecs('#recs',A.Rc);$('#aiOut').innerHTML='';$('#aiMsg').textContent='';
+ const tot=o.spend+p.fixed;
+ $('#math').textContent=[
+  `Net price        = ${money2(+p.price)} × (1 − ${p.disc}%) = ${money2(o.eff)}`,
+  sub?`Months paid (12) = Σ (1 − ${p.churn}%)^m, m = 0..11 = ${o.months.toFixed(2)}`:`Months paid      = 1 (one-time)`,
+  `Value / buyer    = ${money2(o.eff)} × ${o.months.toFixed(2)} = ${money2(o.revPer)}`,
+  `Revenue          = ${K.toFixed(2)} × ${money2(o.revPer)} = ${money(o.revenue)}`,
+  `Processor fees   = ${p.fee}% × revenue + ${money2(p.feeFix)} × ${K.toFixed(2)} × ${o.months.toFixed(2)} = ${money(o.fees)}`,
+  `Affiliate comm.  = ${p.comm}% × affiliate-attributed revenue = ${money(o.comm)}`,
+  `Customer costs   = ${K.toFixed(2)} × ${money2(p.varc)} = ${money(o.varc)}`,
+  `Profit           = ${money(o.revenue)} − ${money(o.fees)} − ${money(o.comm)} − ${money(o.varc)} − ${money(o.spend)} ads − ${money(p.fixed)} fixed = ${money(o.profit)}`,
+  `CAC              = ${money(o.spend)} ÷ ${K.toFixed(2)} = ${money2(A.cac)}`,
+  `Net value (LTV)  = ${money2(o.revPer)} × (1 − ${p.fee}%) − ${money2(p.feeFix)} × ${o.months.toFixed(2)} − ${money2(p.varc)} = ${money2(A.ltv)}`,
+  `Break-even buyers= ${money(tot)} ÷ ${money2(A.ltv)} = ${A.ltv>0?Math.ceil(tot/A.ltv):'∞'}`,
+  `1,000 sales      ≈ ${money(o.spend)} × (1000 ÷ ${K.toFixed(2)}) = ${money(s1k)}  (linear; real costs rise as audiences saturate)`].join('\n');
+}
+function setRecs(sel,list,title){const p=proj(),d=new Date().toISOString().slice(0,10);$(sel).textContent=`${title||'Apply these changes'} to ${p.name} (MyMarketSim v1.2 simulation, ${d}; model output, not market data):\n`+list.map(x=>'- '+x).join('\n')}
+$('#cpRecs').addEventListener('click',e=>copy($('#recs').textContent).then(()=>{e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy',1500)}));
+
+function drawCurve(svg,c,curP,best,band){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!c)return;
+ const sm=W<520,L=sm?46:64,R=16,T=14,B=30;
+ const xs=c.map(d=>d.price),lo=band?c.map(d=>d.p10):c.map(d=>d.profit),hi=band?c.map(d=>d.p90):c.map(d=>d.profit);
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(0,...lo),y1=Math.max(0,...hi);
+ const X=v=>L+(v-x0)/(x1-x0||1)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0||1))*(H-T-B);
+ const k=v=>Math.abs(v)>=1000?(v<0?'−':'')+'$'+(Math.abs(v)/1000).toFixed(1)+'k':money(v);
+ const ticks=[y0,(y0+y1)/2,y1];
+ let h=ticks.map(t=>`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end" font-size="11" font-family="IBM Plex Mono,monospace" fill="var(--muted)">${esc(k(t))}</text>`).join('');
+ h+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)"/><text x="${W-R}" y="${Y(0)-5}" text-anchor="end" font-size="11" fill="var(--muted)">break-even</text>`;
+ if(band)h+=`<polygon fill="var(--accent)" fill-opacity=".15" points="${c.map(d=>X(d.price)+','+Y(d.p90)).join(' ')} ${[...c].reverse().map(d=>X(d.price)+','+Y(d.p10)).join(' ')}"/>`;
+ h+=`<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${c.map(d=>X(d.price)+','+Y(d.profit)).join(' ')}"/>`+c.map(d=>`<circle cx="${X(d.price)}" cy="${Y(d.profit)}" r="3" fill="var(--accent)"/>`).join('');
+ if(curP>=x0&&curP<=x1)h+=`<line x1="${X(curP)}" x2="${X(curP)}" y1="${T}" y2="${H-B}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+ h+=`<circle cx="${X(best.price)}" cy="${Y(best.profit)}" r="7" fill="var(--good)" stroke="var(--panel)" stroke-width="2"/>`;
+ const xt=sm?[x0,x1]:[x0,(x0+x1)/2,x1];
+ h+=xt.map((v,i)=>`<text x="${X(v)}" y="${H-10}" text-anchor="${i===0?'start':i===xt.length-1?'end':'middle'}" font-size="11" font-family="IBM Plex Mono,monospace" fill="var(--muted)">${esc(money2(v))}</text>`).join('');
+ if(curP>=x0&&curP<=x1&&!sm)h+=`<text x="${X(curP)+4}" y="${T+10}" font-size="11" fill="var(--muted)">now</text>`;
+ svg.innerHTML=h;
+}
+const ro=new ResizeObserver(()=>{const o=RES[cur];if(o)drawCurve($('#pc'),o.curve,+proj().price,o.best);const s=SCN[cur];if(s)drawCurve($('#scC'),s.rows,+proj().price,s.best,true)});
+ro.observe($('#pc'));ro.observe($('#scC'));
+
+/* ---------- price scenarios ---------- */
+function scDefaults(){const p=proj();$('#scMin').value=Math.max(1,Math.round(p.price*.3));$('#scMax').value=Math.round(p.price*3)}
+async function runScen(){
+ const p=proj(),lo=Math.max(.5,+$('#scMin').value||p.price*.3),hi=Math.max(lo+1,+$('#scMax').value||p.price*3),n=+$('#scSteps').value,runs=+$('#scRuns').value;
+ const prices=Array.from({length:n},(_,i)=>lo+(hi-lo)*i/(n-1));
+ const mp=Array.from({length:7},(_,i)=>lo+(hi-lo)*i/6),discs=[0,10,20,30,40];
+ progT=n*runs+mp.length*discs.length*8;progD=0;
+ const rows=[];for(const pr of prices){rows.push(stats(p,pr,runs,7000));for(let i=0;i<runs;i++)await step('Running price scenarios…')}
+ const mat=[];for(const pr of mp){const r=[];for(const d of discs){r.push(stats({...p,disc:d},pr,8,9000).profit);for(let i=0;i<8;i++)await step('Building price × discount matrix…')}mat.push(r)}
+ const best=rows.reduce((a,b)=>b.profit>a.profit?b:a),rev=rows.reduce((a,b)=>b.revenue>a.revenue?b:a),safe=rows.reduce((a,b)=>b.p10>a.p10?b:a),vol=rows.reduce((a,b)=>b.kept>a.kept?b:a);
+ const prof=rows.filter(r=>r.profit>0);
+ SCN[p.id]={rows,best,rev,safe,vol,prof,mp,discs,mat,cur:stats(p,undefined,runs,7000)};
+ renderScen();
+}
+async function runScenBtn(){if(busy)return;busy=true;setBusy(true,0,'Running price scenarios…');try{await runScen()}catch(e){console.error(e)}busy=false;setBusy(false,1);$('#sTime').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+$('#scRun').addEventListener('click',runScenBtn);
+function renderScen(){
+ const p=proj(),s=SCN[p.id];if(!s)return;const sub=p.model==='sub',u=sub?'/mo':'';
+ $('#scHead').textContent=`${p.name}: best list price ${money2(s.best.price)}${u} → expected profit ${money(s.best.profit)}`;
+ $('#scNote').textContent=`${s.rows.length} prices × ${$('#scRuns').value} runs · discount ${p.disc}% applied · budget ${money(s.best.spend)}`;
+ const range=s.prof.length?`${money2(Math.min(...s.prof.map(r=>r.price)))} – ${money2(Math.max(...s.prof.map(r=>r.price)))}`:'None';
+ $('#scK').innerHTML=kpiHTML([['Best expected profit',money2(s.best.price)+u,`profit ${money(s.best.profit)}`,'good'],['Lowest-risk price',money2(s.safe.price)+u,`worst-case (P10) ${money(s.safe.p10)}`],['Max revenue price',money2(s.rev.price)+u,`revenue ${money(s.rev.revenue)}`],['Max buyers price',money2(s.vol.price)+u,`${s.vol.kept.toFixed(1)} buyers`],['Profitable range',range,'average profit > $0',s.prof.length?'':'bad'],['Chance of profit at best',pct(s.best.win),'share of runs > $0'],['Current price',money2(+p.price)+u,`profit ${money(s.cur.profit)}`,s.cur.profit<0?'bad':'']]);
+ drawCurve($('#scC'),s.rows,+p.price,s.best,true);
+ $('#scT').innerHTML='<thead><tr><th class="n">List price</th><th class="n">Net price</th><th class="n">Buyers</th><th class="n">Conv.</th><th class="n">Revenue</th><th class="n">Profit (avg)</th><th class="n">P10</th><th class="n">P90</th><th class="n">P(profit)</th><th class="n">CAC</th><th></th></tr></thead><tbody>'+
+  s.rows.map((r,i)=>`<tr class="${r===s.best?'best':''}"><td class="n">${money2(r.price)}</td><td class="n">${money2(r.net)}</td><td class="n">${r.kept.toFixed(1)}</td><td class="n">${pct(r.kept/1000)}</td><td class="n">${money(r.revenue)}</td><td class="n ${r.profit<0?'neg':'pos'}">${money(r.profit)}</td><td class="n">${money(r.p10)}</td><td class="n">${money(r.p90)}</td><td class="n">${pct(r.win)}</td><td class="n">${r.kept?money2(r.spend/r.kept):'—'}</td><td><button class="mini" data-apply="${r.price.toFixed(2)}">Use</button></td></tr>`).join('')+'</tbody>';
+ const all=s.mat.flat(),mx=Math.max(...all.map(Math.abs))||1;let bi=0,bj=0;s.mat.forEach((r,i)=>r.forEach((v,j)=>{if(v>s.mat[bi][bj]){bi=i;bj=j}}));
+ $('#scM').innerHTML='<thead><tr><th>List price</th>'+s.discs.map(d=>`<th class="n">${d}% off</th>`).join('')+'</tr></thead><tbody>'+s.mat.map((r,i)=>`<tr><td class="mono">${money2(s.mp[i])}</td>${r.map((v,j)=>`<td class="c" style="background:color-mix(in srgb,${v<0?'var(--bad)':'var(--good)'} ${Math.round(Math.abs(v)/mx*45)}%,var(--panel))${i===bi&&j===bj?';outline:2px solid var(--good);outline-offset:-2px;font-weight:600':''}">${money(v)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+ const bp=s.best.price,entry=s.rows.filter(r=>r.price<bp&&r.profit>s.best.profit*.6&&s.best.profit>0).map(r=>r.price);
+ const V=[`Highest average profit at ${money2(bp)}${u} (net ${money2(s.best.net)} after the ${p.disc}% launch discount).`,
+  Math.abs(s.safe.price-bp)/bp>.1?`If you want the safest outcome, ${money2(s.safe.price)} has the best worst case (P10 ${money(s.safe.p10)}).`:`The best price is also the lowest-risk choice in this range.`,
+  `Best cell in the matrix: ${money2(s.mp[bi])} at ${s.discs[bj]}% off → ${money(s.mat[bi][bj])}.`,
+  s.prof.length?`Profitable between ${range}.`:`No price in this range is profitable at the current budget and costs — fix reach, proof or costs before pricing.`,
+  s.best.price>=s.rows[s.rows.length-1].price*.98?'Profit still rises at the top of the range: widen the range upward.':s.best.price<=s.rows[0].price*1.02?'Profit peaks at the bottom of the range: widen the range downward.':'The peak sits inside the range, so the range is wide enough.'];
+ $('#scV').innerHTML=V.map(x=>`<li>${esc(x)}</li>`).join('');
+ const R=s.prof.length?[]:[`No tested price is profitable at the current budget and costs: fix reach, proof and offer in Phase 1 first, then re-run this pricing.`];R.push(`Set list price to ${money2(bp)}${u}${Math.abs(bp-p.price)/p.price>.05?` (from ${money2(+p.price)})`:''}.`,`Use a ${s.discs[bj]}% launch discount${s.discs[bj]!==p.disc?` (matrix optimum; now ${p.disc}%)`:''}.`);
+ if(entry.length)R.push(`Offer an entry tier near ${money2(Math.min(...entry))} with fewer features; keep ${money2(bp)} as the main plan.`);
+ R.push(`Add a premium tier near ${money2(bp*1.8)} with extras (priority support, bundle, lifetime updates) to anchor the main price.`);
+ if(sub)R.push(`Offer an annual plan at ${money2(bp*10)}/yr (≈2 months free).`);
+ setRecs('#scRecs',R,'Apply this pricing');
+}
+$('#scT').addEventListener('click',e=>{const v=e.target.dataset.apply;if(!v)return;proj().price=+v;fillInputs();save();e.target.textContent='Applied';schedule(true)});
+$('#scCopy').addEventListener('click',e=>copy($('#scRecs').textContent).then(()=>{e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy pricing recommendations',1500)}));
+
+/* ---------- optimizer ---------- */
+const OPT={};
+const nice=x=>x>=5?Math.max(1,Math.round(x))-0.01:Math.round(x*100)/100;
+const bsum=b=>CH.reduce((a,c)=>a+(+b[c.id]||0),0);
+async function optimize(){
+ if(busy)return;busy=true;setBusy(true,0,'Optimizing strategy…');
+ const p=proj(),obj=$('#opObj').value,cap=Math.max(0,+$('#opCap').value||0);
+ const evalC=c=>{const pf=[],kp=[];for(let k=0;k<10;k++){const x=simOnce(c,11000+k);pf.push(x.profit);kp.push(x.st.kept)}return{profit:mean(pf),p10:q(pf,.1),kept:mean(kp)}};
+ const score=m=>obj==='profit'?m.profit:obj==='safe'?m.p10:(m.profit>=0?1e6+m.kept:m.profit);
+ const LV=[0,25,50,100,150,250,400,600,900,1200];
+ progT=15+6+4+2*CH.length*LV.length+8+6+16;progD=0;
+ const tick=async()=>{progD++;setBusy(true,Math.min(.99,progD/progT),'Optimizing strategy…');await yieldUI()};
+ let start={...p,budget:{...p.budget}};
+ if(bsum(start.budget)>cap){const f=cap/bsum(start.budget);CH.forEach(c=>start.budget[c.id]=Math.floor((start.budget[c.id]||0)*f/25)*25)}
+ let best=start,bm=evalC(best),bs=score(bm),tried=1;
+ const tryC=async c=>{tried++;const m=evalC(c);await tick();const s2=score(m);if(s2>bs+1e-9){best=c;bm=m;bs=s2}};
+ try{
+  const P0=+p.price;
+  for(const mu of [.3,.4,.5,.6,.7,.8,.9,1.1,1.25,1.4,1.6,1.8,2.1,2.5,3])await tryC({...best,price:nice(P0*mu)});
+  for(const d of [0,10,20,30,40,50])await tryC({...best,disc:d});
+  for(const t of [false,true])for(const g of [false,true])await tryC({...best,trial:t,guar:g});
+  for(let pass=0;pass<2;pass++)for(const ch of CH)for(const v of LV){const b={...best.budget,[ch.id]:v};if(bsum(b)>cap){await tick();continue}await tryC({...best,budget:b})}
+  const bp=best.price;for(const mu of [.8,.85,.9,.95,1.05,1.1,1.15,1.2])await tryC({...best,price:nice(bp*mu)});
+  for(const d of [0,10,20,30,40,50])await tryC({...best,disc:d});
+  const V=c=>{const st=stats(c,undefined,40,13000);st.cac=st.kept?st.spend/st.kept:Infinity;return st};
+  const before=V(p);await tick();const after=V(best);await tick();
+  const wi=[];
+  if(best.proof<.95){wi.push(['Social proof +20 points',V({...best,proof:Math.min(1,best.proof+.2)})]);await tick()}
+  if(best.qual<.95){wi.push(['Product / page quality +10 points',V({...best,qual:Math.min(1,best.qual+.1)})]);await tick()}
+  OPT[p.id]={obj,cap,best,before,after,wi,tried,improved:score(after)>score(before)};
+  renderOpt();
+ }catch(e){console.error(e)}
+ busy=false;setBusy(false,1);$('#sTime').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ if(pending){pending=false;run()}
+}
+function renderOpt(){
+ const p=proj(),o=OPT[p.id];$('#opOut').hidden=!o;$('#opIdle').hidden=!!o;if(!o)return;
+ const{best:b,before:B,after:A}=o,u=p.model==='sub'?'/mo':'',goal=$('#opObj').querySelector(`option[value="${o.obj}"]`).textContent;
+ $('#opHead').textContent=o.improved?`Goal "${goal}": expected profit ${money(B.profit)} → ${money(A.profit)}, buyers ${B.kept.toFixed(1)} → ${A.kept.toFixed(1)} (checked on 40 fresh runs)`:`No better strategy found for "${goal}" — your current setup is already the best of ${o.tried} tested`;
+ const d=(x,y,f,good)=>`${f(x)} → ${f(y)}`;
+ $('#opK').innerHTML=kpiHTML([['Expected profit',money(A.profit),`was ${money(B.profit)}`,A.profit<0?'bad':'good'],['Worst case (P10)',money(A.p10),`was ${money(B.p10)}`],['Buyers kept',A.kept.toFixed(1),`was ${B.kept.toFixed(1)}`],['CAC',money2(A.cac),`was ${money2(B.cac)}`],['Ad spend',money(A.spend),`was ${money(B.spend)}`],['Chance of profit',pct(A.win),`was ${pct(B.win)}`]]);
+ const rows=[['List price',money2(+p.price)+u,money2(b.price)+u],['Launch discount',p.disc+'%',b.disc+'%'],['Net price',money2(p.price*(1-p.disc/100))+u,money2(b.price*(1-b.disc/100))+u],['Free trial / free tier',p.trial?'On':'Off',b.trial?'On':'Off'],['Money-back guarantee',p.guar?'On':'Off',b.guar?'On':'Off'],
+  ...CH.map(c=>[c.n,money(p.budget[c.id]||0),money(b.budget[c.id]||0)]),['Total ad budget',money(bsum(p.budget)),money(bsum(b.budget))]];
+ $('#opT').innerHTML='<thead><tr><th>Setting</th><th class="n">Current</th><th class="n">Optimized</th></tr></thead><tbody>'+rows.map(([l,x,y])=>`<tr${x!==y?' class="best"':''}><td>${esc(l)}</td><td class="n">${esc(x)}</td><td class="n"><b>${esc(y)}</b></td></tr>`).join('')+'</tbody>';
+ const V=[];
+ if(o.obj==='buyers'&&A.profit<0)V.push('No tested setup breaks even, so the "max buyers" goal fell back to the least-loss setup.');
+ if(A.profit<0)V.push(`No profitable strategy exists within a ${money(o.cap)} ad cap with the current product quality and social proof. This is the least-loss setup; fix the product-side levers below before spending.`);
+ if(bsum(b.budget)===0)V.push('Every paid channel loses money here: the best move is organic launch only (community posts, email list, free content) until proof improves.');
+ const zero=CH.filter(c=>(p.budget[c.id]||0)>0&&!(b.budget[c.id]>0)).map(c=>c.n);if(zero.length&&bsum(b.budget)>0)V.push(`Drop ${zero.join(', ')}: in the simulation they cost more than they return.`);
+ const topC=[...CH].sort((x,y)=>(b.budget[y.id]||0)-(b.budget[x.id]||0))[0];if(bsum(b.budget)>0)V.push(`Main channel: ${topC.n} (${money(b.budget[topC.id])}, ${pct(b.budget[topC.id]/bsum(b.budget))} of spend).`);
+ o.wi.forEach(([l,m])=>V.push(`What-if — ${l}: expected profit ${money(m.profit)} (${m.profit>=A.profit?'+':''}${money(m.profit-A.profit)} vs optimized).`));
+ V.push(`Searched ${o.tried} strategies on 10 runs each, then re-tested the winner and your current setup on 40 different runs to avoid picking a lucky result.`);
+ $('#opV').innerHTML=V.map(x=>`<li>${esc(x)}</li>`).join('');
+ const Rc=[];
+ if(Math.abs(b.price-p.price)>.005)Rc.push(`Set list price to ${money2(b.price)}${u} (from ${money2(+p.price)}).`);
+ if(b.disc!==p.disc)Rc.push(`Use a ${b.disc}% launch discount (from ${p.disc}%).`);
+ if(b.trial!==p.trial)Rc.push(`${b.trial?'Add':'Remove'} the free trial / free tier.`);
+ if(b.guar!==p.guar)Rc.push(`${b.guar?'Add':'Remove'} the money-back guarantee.`);
+ CH.forEach(c=>{const x=p.budget[c.id]||0,y=b.budget[c.id]||0;if(x!==y)Rc.push(`${c.n}: ${y?`budget ${money(y)}`:'stop paid spend'} (from ${money(x)}).`)});
+ const bestWi=o.wi.filter(([,m])=>m.profit>A.profit).sort((x,y)=>y[1].profit-x[1].profit)[0];if(bestWi)Rc.push(`Priority product fix: ${bestWi[0].toLowerCase()} is worth about ${money(bestWi[1].profit-A.profit)} in simulated profit.`);
+ if(!Rc.length)Rc.push('Keep the current price, offer and budget — no tested change improved the goal.');
+ setRecs('#opRecs',Rc,'Apply this optimized strategy');
+ $('#opApply').disabled=!o.improved;$('#opMsg').textContent='';
+}
+$('#opRun').addEventListener('click',optimize);
+$('#opTop').addEventListener('click',()=>{if(view!=='sim')show('sim');optimize()});
+$('#opApply').addEventListener('click',()=>{const p=proj(),o=OPT[p.id];if(!o)return;['price','disc','trial','guar'].forEach(k=>p[k]=o.best[k]);p.budget={...o.best.budget};fillInputs();save();$('#opMsg').textContent='Applied — re-running.';$('#opApply').disabled=true;schedule(true)});
+$('#opCopy').addEventListener('click',e=>copy($('#opRecs').textContent).then(()=>{e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy recommendations',1500)}));
+
+/* ---------- Claude ---------- */
+let sample=null;
+(async()=>{try{sample=await window.claude?.use?.('sample')}catch(e){sample=null}if(sample){$('#askAI').hidden=false;$('#aiCopy').hidden=false}})();
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))}
+$('#askAI').addEventListener('click',async e=>{
+ const p=proj(),o=RES[p.id],btn=e.target;if(!sample||!o)return;btn.disabled=true;$('#aiMsg').textContent='Claude is reviewing the simulation…';
+ const data={product:{name:p.name,desc:p.desc,pain:p.pain,outcome:p.out,market:CATS[p.cat],pricing:p.model,price:p.price,discountPct:p.disc,trial:p.trial,guarantee:p.guar,quality:p.qual,socialProof:p.proof,monthlyChurnPct:p.churn},
+  budget:p.budget,segments:p.segs.map((s,i)=>({name:s.n,buyers:+o.seg[i].kept.toFixed(1),prospects:+o.seg[i].n.toFixed(0)})),
+  funnel:Object.fromEntries(Object.entries(o.st).map(([k,v])=>[k,+v.toFixed(1)])),lostByReason:Object.fromEntries(REASONS.map((r,i)=>[r,+o.lost[i].toFixed(1)])),
+  channels:CH.map((c,i)=>({name:c.n,spend:p.budget[c.id],buyers:+o.ch[i].kept.toFixed(1),profitPerExtraDollar:+o.marg[i].toFixed(2)})),
+  economics:{revenue:Math.round(o.revenue),profit:Math.round(o.profit),cac:+o.A.cac.toFixed(2),netValuePerCustomer:+o.A.ltv.toFixed(2),profitByPrice:o.curve.map(d=>({price:+d.price.toFixed(2),profit:Math.round(d.profit)}))}};
+ const prompt=`You are a senior product-marketing strategist. Below is the output of a Monte Carlo go-to-market simulation over 1,000 synthetic prospects for a digital product. The numbers come from a model with assumed parameters, not market data; say so where it matters and do not invent market statistics.
+Return ONLY JSON: {"verdict":"one sentence","analysis":["4-6 short findings that cite the numbers"],"recommendations":["5-8 short imperative bullets, each a concrete change to price, offer, copy, channel or product, ready to paste into a prompt"]}
+DATA:
+${JSON.stringify(data)}`;
+ try{const r=await sample(prompt,{modelTier:'complex'});const j=parseJSON(r.text);
+  const box=document.createElement('div');box.className='explain';const h=document.createElement('b');h.textContent='Claude: '+(j.verdict||'');box.appendChild(h);
+  const ul=document.createElement('ul');ul.className='list';ul.style.marginTop='6px';(j.analysis||[]).forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.appendChild(li)});box.appendChild(ul);
+  $('#aiOut').replaceChildren(box);if(Array.isArray(j.recommendations)&&j.recommendations.length)setRecs('#recs',j.recommendations.map(String));
+  $('#aiMsg').textContent='Recommendations now show Claude\'s bullets. Re-run to restore the rule-based ones.';
+ }catch(err){$('#aiMsg').textContent=err?.code==='not_granted'?'Claude access was not granted for this page.':err?.code==='rate_limited'?'Rate limited — try again in a minute.':'Claude\'s answer could not be read. Try again.';if(err?.code==='not_granted')btn.hidden=true}
+ btn.disabled=false;
+});
+
+/* ---------- launch ---------- */
+const COMP={
+ all:['Terms of Service, Privacy Policy and refund policy live before launch','Sales tax / VAT on digital goods: use a merchant-of-record checkout or a tax service','Affiliates and influencers must disclose paid links (FTC Endorsement Guides)','Only real testimonials from real users; no fabricated reviews or results','Flag any analytics or telemetry that sends data off the user\'s machine'],
+ cert:['CompTIA® and Security+™ are CompTIA trademarks: name them only to describe the exam and state "not affiliated with or endorsed by CompTIA"','Original questions only — no recalled exam content (exam-dump material breaches CompTIA\'s candidate agreement)','No "guaranteed pass" claim unless you publish and honor a pass guarantee','Don\'t imply DoD endorsement when targeting the 8140 workforce'],
+ test:['Don\'t use official military seals or logos, or imply DoD or MEPCOM endorsement','Label AFQT and line scores as estimates','If users can be under 18, review privacy rules for minors\' data before collecting any'],
+ trading:['No profit promises or implied returns in any ad or post','If you show backtests or simulated results, add a hypothetical-performance disclaimer (see CFTC Regulation 4.41; confirm with counsel)','Check Google and Meta financial-services ad policies before buying ads','Brokers, exchanges and prop firms set their own API, automation and copy-trading rules: state compatibility, never claim approval','Software only — avoid wording that reads as personalized trading advice'],
+ localai:['Respect model and API terms: link to official sources, don\'t redistribute restricted weights or imply partnership','Make "local-first, no telemetry" verifiable (offline test, network log)'],
+ b2b:['Any email the tool sends must meet CAN-SPAM: honest headers, physical address, working opt-out','Platform terms (e.g., Instagram/Meta) restrict automated data collection: get legal review before selling scraping features','GDPR / CCPA obligations apply if data includes EU or California residents'],
+ general:['Clear license terms: seats, devices, updates included']};
+const TL=[['W1–3','Finalize the release: fix top bugs, version the build, write release notes'],['W1–3','Landing page: pain headline, 60–90 s demo, pricing, FAQ, guarantee'],['W1–3','Checkout live and tested end-to-end (purchase, receipt, access, refund)'],['W1–3','Privacy-friendly analytics + UTM naming convention'],['W1–3','Email capture with a free lead magnet (sample, checklist or mini-tool)'],['W1–3','Recruit 5–10 beta users; collect honest reviews and one short case study'],
+ ['W4–6','Launch email to list with the launch discount and a real deadline'],['W4–6','Value-first posts in the top communities (follow each community\'s self-promotion rules)'],['W4–6','Start paid tests at small daily budgets on the top channels in the budget plan'],['W4–6','List on relevant directories / launch sites'],['W4–6','Log spend, clicks and sales weekly in the tracker below'],
+ ['W7–12','Pause channels that miss target CAC after spending 2× target with no sale'],['W7–12','Raise budget on the best channel by ≤20% per week while CAC holds'],['W7–12','Open the affiliate program at the commission set in Costs'],['W7–12','A/B test price or offer (one variable at a time)'],['W7–12','Add annual plan, bundle or upsell; publish new reviews']];
+function renderLaunch(){
+ const p=proj(),o=RES[p.id];if(!o)return;const A=o.A,sub=p.model==='sub',tcac=A.ltv/3,s=SCN[p.id];
+ $('#lHead').textContent=`${p.name}: launch plan`;
+ $('#tgt').innerHTML=kpiHTML([['Primary segment',A.best.n,pct(A.best.rate)+' simulated conversion'],['Launch price',money2(o.eff)+(sub?'/mo':''),`list ${money2(+p.price)}, ${p.disc}% off`],['Target CAC',money2(tcac),'≤ ⅓ of net customer value'],['Simulated CAC',money2(A.cac),'from Phase 1',A.cac>tcac?'bad':'good'],['Break-even buyers',A.ltv>0?String(Math.ceil((o.spend+p.fixed)/A.ltv)):'∞','at Phase 1 budget']]);
+ const saved=LS.get('pos_'+p.id,null);
+ $('#posTxt').value=saved??`For ${A.best.n} who are tired of ${p.pain}, ${p.name} is a ${CATS[p.cat].toLowerCase()} product that lets them ${p.out}. Unlike generic alternatives, it does this one job end to end.`;
+ const L=[`List ${money2(+p.price)}${sub?'/mo':''}; launch price ${money2(o.eff)} (${p.disc}% off) until a fixed date`];
+ if(p.trial)L.push('Free trial / free tier');if(p.guar)L.push('Money-back guarantee — write the exact terms');
+ L.push(s?`Price scenarios: best list price ${money2(s.best.price)}, profitable ${s.prof.length?money2(Math.min(...s.prof.map(r=>r.price)))+' – '+money2(Math.max(...s.prof.map(r=>r.price))):'nowhere in range'}`:`Phase 1 profit peak at ${money2(o.best.price)} — run Price scenarios for the full range`);
+ if(sub)L.push(`Annual plan ${money2(o.eff*10)}/yr (≈2 months free)`);
+ $('#offerL').innerHTML=L.map(x=>`<li>${esc(x)}</li>`).join('');
+ if(!$('#launchBud').value||$('#launchBud').dataset.pid!==p.id){$('#launchBud').value=Math.round(o.spend);$('#launchBud').dataset.pid=p.id}
+ const bud=+$('#launchBud').value||0;
+ const eff=CH.map((c,i)=>{const s=+p.budget[c.id]||0;return s?o.ch[i].kept/s:null}),untested=eff.filter(x=>x===null).length,pool=Math.max(0,bud-untested*100),sumE=eff.filter(x=>x!==null).reduce((a,b)=>a+b,0)||1;
+ $('#budT').innerHTML='<thead><tr><th>Channel</th><th class="n">Budget</th><th class="n">Share</th><th class="n">Sim CAC</th><th>Rule</th></tr></thead><tbody>'+CH.map((c,i)=>{
+  const sp=+p.budget[c.id]||0,a=eff[i]===null?Math.min(100,bud):pool*eff[i]/sumE,cac=sp&&o.ch[i].kept?sp/o.ch[i].kept:null;
+  const rule=eff[i]===null?['Test only','']:cac===null?['Low data — small test','warn']:cac<=tcac?['Scale if CAC holds','good']:['Fix creative before scaling','bad'];
+  return`<tr><td>${esc(c.n)}</td><td class="n">${money(a)}</td><td class="n">${pct(bud?a/bud:0)}</td><td class="n">${cac?money2(cac):'—'}</td><td><span class="tag ${rule[1]}">${rule[0]}</span></td></tr>`}).join('')+'</tbody>';
+ const done=LS.get('chk_'+p.id,{});
+ $('#tl').innerHTML=TL.map(([w,t],i)=>`<li class="${done[i]?'done':''}"><input type="checkbox" data-i="${i}" id="tl${i}"${done[i]?' checked':''}><span class="wk">${w}</span><label for="tl${i}"><span>${esc(t)}</span></label></li>`).join('');
+ $('#tlCount').textContent=`${Object.values(done).filter(Boolean).length} / ${TL.length} done`;
+ const cd=LS.get('cmp_'+p.id,{}),items=[...(COMP[p.cat]||[]),...COMP.all];
+ $('#comp').innerHTML=items.map((t,i)=>`<li class="${cd[i]?'done':''}"><input type="checkbox" data-c="${i}" id="cm${i}"${cd[i]?' checked':''}><label for="cm${i}"><span>${esc(t)}</span></label></li>`).join('');
+ const opts=CH.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('');if(!$('#cpCh').options.length){$('#cpCh').innerHTML=opts;$('#trC').innerHTML=opts}
+ $('#uCmp').value=p.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-launch';
+ copyGen();utm();tracker();
+}
+$('#posTxt').addEventListener('input',e=>LS.set('pos_'+cur,e.target.value));
+$('#launchBud').addEventListener('input',renderLaunch);
+$('#tl').addEventListener('change',e=>{const d=LS.get('chk_'+cur,{});d[e.target.dataset.i]=e.target.checked;LS.set('chk_'+cur,d);e.target.closest('li').classList.toggle('done',e.target.checked);$('#tlCount').textContent=`${Object.values(d).filter(Boolean).length} / ${TL.length} done`});
+$('#comp').addEventListener('change',e=>{const d=LS.get('cmp_'+cur,{});d[e.target.dataset.c]=e.target.checked;LS.set('cmp_'+cur,d);e.target.closest('li').classList.toggle('done',e.target.checked)});
+function copyGen(){
+ const p=proj(),o=RES[p.id];if(!o)return;const ch=CH.find(c=>c.id===$('#cpCh').value)||CH[0],ang=$('#cpAng').value,seg=o.A.best.n;
+ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ const offer=`Launch price ${money2(o.eff)}${p.model==='sub'?'/mo':''}${p.disc?` (${p.disc}% off)`:''}${p.trial?', free trial':''}${p.guar?', money-back guarantee':''}.`;
+ const head={pain:`Tired of ${p.pain}?`,outcome:cap(p.out)+'.',proof:`See ${p.name} in action`,offer:`${p.name}: ${offer}`}[ang];
+ const body=`${p.name} helps ${seg} ${p.out}. ${offer}`;
+ let t=`HEADLINE (${head.length} chars)\n${head}\n\nBODY (${body.length} chars)\n${body}\n\nCTA\n${ch.cta}`;
+ if(ch.id==='search')t+=`\n\nNote: Google responsive search ads allow 30-character headlines and 90-character descriptions — trim to fit.`;
+ if(ch.id==='community')t+=`\n\nNote: lead with a useful post (how you built it, what you learned); link last; follow each community's self-promotion rules.`;
+ if(ch.id==='aff')t+=`\n\nNote: affiliates must disclose the paid link.`;
+ if(p.cat==='trading')t+=`\n\nCompliance: no profit or return claims.`;
+ $('#copyOut').textContent=t;
+}
+$('#cpCh').addEventListener('change',copyGen);$('#cpAng').addEventListener('change',copyGen);
+$('#cpCopy').addEventListener('click',()=>copy($('#copyOut').textContent,$('#aiCopyMsg')));
+$('#aiCopy').addEventListener('click',async e=>{
+ const p=proj(),o=RES[p.id],ch=CH.find(c=>c.id===$('#cpCh').value)||CH[0];if(!sample||!o)return;e.target.disabled=true;$('#aiCopyMsg').textContent='Drafting…';
+ const prompt=`Write 3 distinct ${ch.n} ad/post variants for this product, each with a different angle (pain, outcome, proof). Audience: ${o.A.best.n}. Product: ${p.name} — ${p.desc}. Buyer's pain: ${p.pain}. Outcome: ${p.out}. Price: $${o.eff.toFixed(2)}${p.model==='sub'?'/month':''}${p.trial?', free trial':''}${p.guar?', money-back guarantee':''}. Market: ${CATS[p.cat]}.
+Rules: no invented statistics, testimonials or results; no profit/return promises; fit the channel's format and length norms. Plain text, label each "Variant 1/2/3" with Headline, Body, CTA.`;
+ try{const r=await sample(prompt,{modelTier:'default'});const pre=document.createElement('pre');pre.className='out';pre.textContent=r.text;$('#aiCopyOut').replaceChildren(pre);$('#aiCopyMsg').textContent='Review before posting.'}
+ catch(err){$('#aiCopyMsg').textContent=err?.code==='not_granted'?'Claude access was not granted.':'Could not draft right now.'}
+ e.target.disabled=false;
+});
+function utm(){const u=$('#uUrl').value.trim(),qs=[['utm_source',$('#uSrc').value],['utm_medium',$('#uMed').value],['utm_campaign',$('#uCmp').value],['utm_content',$('#uCnt').value]].filter(x=>x[1].trim()).map(([k,v])=>k+'='+encodeURIComponent(v.trim().toLowerCase().replace(/\s+/g,'-'))).join('&');$('#uOut').textContent=u?u+(u.includes('?')?'&':'?')+qs:'Enter a landing page URL.'}
+['#uUrl','#uSrc','#uMed','#uCmp','#uCnt'].forEach(s=>$(s).addEventListener('input',utm));
+$('#uCopy').addEventListener('click',()=>copy($('#uOut').textContent));
+function tracker(){
+ const p=proj(),o=RES[p.id],rows=LS.get('trk_'+p.id,[]),tcac=o.A.ltv/3;
+ $('#trT').innerHTML=rows.length?'<thead><tr><th class="n">Week</th><th>Channel</th><th class="n">Spend</th><th class="n">Clicks</th><th class="n">Sales</th><th class="n">Revenue</th><th class="n">CPC</th><th class="n">Click→sale</th><th></th></tr></thead><tbody>'+rows.map((r,i)=>`<tr><td class="n">${r.w}</td><td>${esc(CH.find(c=>c.id===r.c)?.n)}</td><td class="n">${money(r.s)}</td><td class="n">${r.k}</td><td class="n">${r.n}</td><td class="n">${money(r.r)}</td><td class="n">${r.k?money2(r.s/r.k):'—'}</td><td class="n">${r.k?pct(r.n/r.k):'—'}</td><td><button class="mini" data-del="${i}">Remove</button></td></tr>`).join('')+'</tbody>':'<tbody><tr><td class="hint">No weeks logged yet.</td></tr></tbody>';
+ const agg=CH.map((c,i)=>{const rr=rows.filter(r=>r.c===c.id),s=rr.reduce((a,r)=>a+r.s,0),n=rr.reduce((a,r)=>a+r.n,0),rev=rr.reduce((a,r)=>a+r.r,0),sim=(+p.budget[c.id]||0)&&o.ch[i].kept?(+p.budget[c.id])/o.ch[i].kept:null,cac=n?s/n:null;
+  let v=['Need data',''];if(rr.length){if(n&&cac<=tcac)v=['Scale +20%','good'];else if(n&&cac<=tcac*1.5)v=['Hold / optimize','warn'];else if(s>=2*tcac)v=['Cut','bad']}
+  return{c,rr,s,n,rev,sim,cac,v}}).filter(x=>x.rr.length);
+ const T=agg.reduce((a,x)=>({s:a.s+x.s,n:a.n+x.n,r:a.r+x.rev}),{s:0,n:0,r:0});
+ $('#trV').innerHTML=agg.length?'<thead><tr><th>Channel</th><th class="n">Spend</th><th class="n">Sales</th><th class="n">Actual CAC</th><th class="n">Sim CAC</th><th class="n">Target CAC</th><th class="n">ROAS</th><th>Verdict</th></tr></thead><tbody>'+agg.map(x=>`<tr><td>${esc(x.c.n)}</td><td class="n">${money(x.s)}</td><td class="n">${x.n}</td><td class="n">${x.cac?money2(x.cac):'—'}</td><td class="n">${x.sim?money2(x.sim):'—'}</td><td class="n">${money2(tcac)}</td><td class="n">${x.s?(x.rev/x.s).toFixed(2)+'×':'—'}</td><td><span class="tag ${x.v[1]}">${x.v[0]}</span></td></tr>`).join('')+`<tr><td><b>Total</b></td><td class="n"><b>${money(T.s)}</b></td><td class="n"><b>${T.n}</b></td><td class="n"><b>${T.n?money2(T.s/T.n):'—'}</b></td><td class="n">${money2(o.A.cac)}</td><td class="n">${money2(tcac)}</td><td class="n"><b>${T.s?(T.r/T.s).toFixed(2)+'×':'—'}</b></td><td></td></tr></tbody>`:'';
+}
+$('#trF').addEventListener('submit',e=>{e.preventDefault();const rows=LS.get('trk_'+cur,[]);rows.push({w:+$('#trW').value||1,c:$('#trC').value,s:+$('#trS').value||0,k:+$('#trK').value||0,n:+$('#trN').value||0,r:+$('#trR').value||0});rows.sort((a,b)=>a.w-b.w);LS.set('trk_'+cur,rows);['#trS','#trK','#trN','#trR'].forEach(s=>$(s).value='');tracker()});
+$('#trT').addEventListener('click',e=>{const i=e.target.dataset.del;if(i===undefined)return;const rows=LS.get('trk_'+cur,[]);rows.splice(+i,1);LS.set('trk_'+cur,rows);tracker()});
+
+/* ---------- projects view ---------- */
+$('#pCat').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');$('#impCat').innerHTML=$('#pCat').innerHTML;$('#impCat').value='general';
+function renderProjects(){
+ $('#pT').innerHTML='<thead><tr><th>Name</th><th>Folder</th><th>Market</th><th class="n">Price</th><th class="n">Sim profit</th><th></th></tr></thead><tbody>'+P.map(p=>{const o=RES[p.id];return`<tr${p.id===cur?' class="best"':''}><td><b>${esc(p.name)}</b>${p.desc===NEEDS?' <span class="tag warn">needs description</span>':''}</td><td>${esc(p.folder)}</td><td>${esc(CATS[p.cat]||p.cat)}</td><td class="n">${money2(+p.price)}${p.model==='sub'?'/mo':''}</td><td class="n ${o&&o.profit<0?'neg':'pos'}">${o?money(o.profit):'—'}</td><td><button class="mini" data-sel="${esc(p.id)}">${p.id===cur?'Selected':'Select'}</button></td></tr>`}).join('')+'</tbody>';
+}
+$('#pT').addEventListener('click',e=>{const id=e.target.dataset.sel;if(id){selectProject(id);renderProjects()}});
+const ed=[['pName','name'],['pFolder','folder'],['pCat','cat'],['pDesc','desc'],['pPain','pain'],['pOut','out'],['pLink','link']];
+function fillEditor(){const p=proj();ed.forEach(([id,k])=>$('#'+id).value=p[k]??'')}
+ed.forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{const p=proj(),v=e.target.value;if(k==='cat'&&v!==p.cat)p.segs=mkSegs(v);p[k]=v;save();renderNav();renderProjects();$('#sProj').textContent=p.name;$('#sFold').textContent=p.folder;if(['cat','name','pain','out'].includes(k))schedule(true)}));
+$('#newP').addEventListener('click',()=>{const p=mkP('Projects','New project',NEEDS,'the problem your buyer has','the result they get','general','one',29);P.push(p);selectProject(p.id);renderProjects();$('#pName').focus()});
+$('#delP').addEventListener('click',()=>{if(P.length<2)return;P=P.filter(p=>p.id!==cur);cur=P[0].id;save();selectProject(cur);renderProjects()});
+
+/* ---------- modals ---------- */
+function openM(id){$('#'+id).hidden=false;if(id==='mAssume')assumptions();closeMenu()}
+document.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openM(o.dataset.open);if(e.target.matches('[data-close]')||e.target.classList.contains('modal'))e.target.closest('.modal').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.modal').forEach(m=>m.hidden=true)});
+function assumptions(){
+ const p=proj();
+ $('#asCh').innerHTML='<thead><tr><th>Channel</th><th class="n">Reach cost $</th><th class="n">Engagement</th><th class="n">Trust</th></tr></thead><tbody>'+CH.map(c=>{const v=p.ch[c.id];return`<tr><td>${esc(c.n)}</td>${['cost','eng','trust'].map(f=>`<td class="n"><input type="number" data-ch="${c.id}" data-f="${f}" step="0.01" min="0" value="${v[f]}" aria-label="${esc(c.n+' '+f)}" style="width:90px;text-align:right"></td>`).join('')}</tr>`}).join('')+'</tbody>';
+ $('#asSg').innerHTML='<thead><tr><th>Segment</th><th class="n">Share</th><th class="n">WTP $</th><th class="n">Need</th><th class="n">Skeptic.</th></tr></thead><tbody>'+p.segs.map((s,i)=>`<tr><td><input type="text" data-sg="${i}" data-f="n" value="${esc(s.n)}" aria-label="Segment name"></td>${['share','wtp','need','skep'].map(f=>`<td class="n"><input type="number" data-sg="${i}" data-f="${f}" step="0.01" min="0" value="${s[f]}" aria-label="${esc(s.n+' '+f)}" style="width:80px;text-align:right"></td>`).join('')}</tr>`).join('')+'</tbody>';
+}
+$('#mAssume').addEventListener('change',e=>{const t=e.target,p=proj();if(t.dataset.ch)p.ch[t.dataset.ch][t.dataset.f]=Math.max(.01,+t.value||0);else if(t.dataset.sg){const s=p.segs[+t.dataset.sg];s[t.dataset.f]=t.dataset.f==='n'?t.value:Math.max(0,+t.value||0)}else return;save();schedule()});
+$('#cpCmd').addEventListener('click',e=>copy($('#cmd').textContent).then(()=>e.target.textContent='Copied'));
+$('#impGo').addEventListener('click',()=>{
+ const lines=$('#impTxt').value.split(/\r?\n/).map(s=>s.trim().replace(/\/+$/,'')).filter(Boolean);
+ const leaf=$('#impLeaf').value==='leaf',set=new Set(lines),names=new Set(P.map(p=>p.name.toLowerCase()));let add=0,skip=0;
+ for(const l of lines){
+  if(leaf&&lines.some(o=>o!==l&&o.startsWith(l+'/'))){continue}
+  const parts=l.split('/'),nm=parts.pop().replace(/[_-]+/g,' ').replace(/\s+v?\d+(\.\d+)*$/i,'').trim();if(!nm)continue;
+  if(names.has(nm.toLowerCase())){skip++;continue}
+  const mA=l.match(/\/Applications\/([^/]+)\//i),folder=mA?'Applications / '+mA[1]:/\/projects(\/|$)/i.test(l)?'Projects':'Applications';
+  P.push(mkP(folder,nm,NEEDS,'the problem your buyer has','the result they get',$('#impCat').value,'one',19,l));names.add(nm.toLowerCase());add++;
+ }
+ save();renderNav();renderProjects();$('#impMsg').textContent=`Added ${add}, skipped ${skip} duplicates. Fill in descriptions under All projects.`;
+});
+$('#exp').addEventListener('click',()=>{$('#io').value=JSON.stringify(P,null,1);$('#ioMsg').textContent='Export ready — copy and keep it.'});
+$('#cpIo').addEventListener('click',()=>copy($('#io').value,$('#ioMsg')));
+$('#imp').addEventListener('click',()=>{try{const a=JSON.parse($('#io').value);if(!Array.isArray(a)||!a.length||!a[0].segs)throw 0;a.forEach(p=>p.folder=p.folder||'Projects');P=a;cur=P[0].id;save();selectProject(cur);$('#ioMsg').textContent=`Imported ${a.length} projects.`}catch(e){$('#ioMsg').textContent='That isn\'t a MyMarketSim export.'}});
+
+/* ---------- theme, menu, views ---------- */
+const TH=['System','Light','Dark'];let th=LS.get('theme','System');
+function applyTheme(){if(th==='System')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=th.toLowerCase();$('#theme').textContent='Theme: '+th;const o=RES[cur];if(o)setTimeout(()=>{drawCurve($('#pc'),o.curve,+proj().price,o.best);const s=SCN[cur];if(s)drawCurve($('#scC'),s.rows,+proj().price,s.best,true)},0)}
+$('#theme').addEventListener('click',()=>{th=TH[(TH.indexOf(th)+1)%3];LS.set('theme',th);applyTheme()});
+function closeMenu(){$('#side').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false')}
+$('#menuBtn').addEventListener('click',()=>{const o=$('#side').classList.toggle('open');$('#menuBtn').setAttribute('aria-expanded',o)});
+const VIEWS={sim:['vSim','Phase 1 · Simulate'],price:['vPrice','Price scenarios'],launch:['vLaunch','Phase 2 · Launch'],projects:['vProjects','All projects'],help:['vHelp','Help'],about:['vAbout','About']};
+let view='sim';const curView=()=>view;
+function show(v){
+ if(!VIEWS[v])v='sim';view=v;$$('.view').forEach(x=>x.hidden=x.id!==VIEWS[v][0]);$('#viewTitle').textContent=VIEWS[v][1];
+ $$('.nav>button[data-view]').forEach(b=>b.toggleAttribute('aria-current',b.dataset.view===v));$$('.nav>button[data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page')});
+ $('#run').querySelector('span').textContent=v==='price'?'Re-run price scenarios':'Re-run simulation';
+ closeMenu();try{history.replaceState(null,'','#'+v)}catch(e){}
+ if(v==='sim'){const o=RES[cur];if(o)drawCurve($('#pc'),o.curve,+proj().price,o.best)}
+ if(v==='launch')renderLaunch();if(v==='projects'){renderProjects();fillEditor()}
+ if(v==='price'){if(!$('#scMin').value||$('#scMin').dataset.pid!==cur){scDefaults();$('#scMin').dataset.pid=cur}if(SCN[cur])renderScen();else if(!busy)runScenBtn()}
+ window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)show(b.dataset.view)});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+/* ---------- info explanations ---------- */
+const INFO={
+ optim:'<b>Optimize</b> searches the levers you control together: list price (0.3×–3×, then fine-tuned), launch discount (0–50%), free trial and guarantee, and each channel\'s budget (step by step, two passes, within your budget cap). Goals: <b>max expected profit</b>; <b>max worst-case</b> (best P10 — the safest choice); or <b>max buyers while breaking even</b> (useful when you want users and reviews first). The winner is then re-tested against your current setup on 40 different runs, so the improvement shown is not a lucky draw. <b>What-if</b> lines show what better social proof or product quality would add — those are product work, not settings. <b>Apply</b> copies the strategy into your inputs.',
+ kpis:'<b>Headline numbers</b> average 40 simulated runs of the same 1,000 prospects with different random draws. <b>P10–P90</b> is the range that 80% of runs fell in — the spread tells you how stable the result is. <b>CAC</b> = ad spend ÷ buyers. <b>ROAS</b> = revenue ÷ ad spend. <b>LTV:CAC</b> compares what a customer is worth after fees and costs to what it cost to get them; about 3 is a common rule of thumb.',
+ inputs:'Your <b>offer</b> (price, discount, trial, guarantee) and <b>budget per channel</b>. Quality affects fit, purchase and refunds; social proof affects trust. Every change re-runs the simulation after a short pause, with the gear showing progress.',
+ funnel:'Each prospect passes these steps in order: <b>reached</b> by at least one channel → <b>engaged</b> (clicked or replied) → <b>good fit</b> (real need) → <b>trusted</b> the offer → <b>could afford</b> it (willingness to pay ≥ net price) → <b>bought</b> → <b>kept</b> it (no refund). The red bars show where people dropped out, so you know which step to fix first.',
+ pcurve:'Re-runs the same market at 12 prices from 0.3× to 2.5× your list price and plots average profit. The <b>green dot</b> is the most profitable price; the dashed line is your current price. Open <b>Price scenarios</b> for the full analysis with risk bands.',
+ analysis:'Rule-based findings from the numbers: the main bottleneck, the biggest leak, the best and weakest segment, and unit economics. <b>Ask Claude</b> sends the same summary to Claude for a second, written opinion — you approve access the first time.',
+ channels:'Spend, reach and buyers attributed to each channel. <b>Profit per +$1</b> re-runs the market with 25% (min $100) more budget in that channel only: positive means extra money there pays back, negative means it loses money. It is the most direct guide for moving budget.',
+ segments:'The audience mix for this market. Conversion = buyers ÷ prospects in that segment. <b>Main loss</b> is the step where most of that segment dropped out — useful for writing segment-specific copy.',
+ recs:'Short, imperative changes generated from this run, ready to paste into the project\'s chat in Claude. They say "model output" so nobody mistakes them for market research.',
+ math:'Every formula with this run\'s actual numbers, so you can audit the result line by line.',
+ srange:'Sets the list prices to test. Each price runs the full 1,000-prospect simulation many times. More points and more runs give smoother, more reliable results but take longer — the gear and status bar show progress.',
+ skpi:'<b>Best expected profit</b>: highest average profit. <b>Lowest-risk</b>: highest P10, i.e. the best worst-case. <b>Max revenue</b> and <b>max buyers</b> are different goals — useful if you want reach or reviews more than profit at launch. <b>Chance of profit</b> = share of runs above $0.',
+ schart:'The line is average profit at each price; the shaded band is the P10–P90 range across runs. A narrow band means a predictable result. Where the band sits fully above break-even, the price is profitable in almost every run.',
+ stable:'Full results per price. <b>Net price</b> applies your launch discount. Click <b>Use</b> to set that price on the project and re-run Phase 1.',
+ matrix:'Tests 7 prices × 5 launch discounts. Green cells make money, red lose it; darker is larger. The outlined cell is the best combination — it shows whether a discount pays for itself through extra buyers.',
+ tiers:'Plain-language verdict from the scenarios and pricing changes ready to paste. Entry and premium tiers are suggestions to test; they only work if each tier offers clearly different features.',
+ ltgt:'Targets for the real launch, taken from Phase 1. <b>Target CAC</b> = one-third of net customer value, so each customer pays back about 3× what it cost to win them.',
+ pos:'A one-paragraph positioning statement built from the project\'s pain, outcome and best segment. Edit it — it is saved per project and is the source for your landing page headline.',
+ offer:'The offer to launch with: price, discount deadline, trial and guarantee, plus the price range the scenarios found profitable.',
+ bud:'Splits the launch budget by simulated buyers per dollar. Channels with no simulated spend get a $100 test. The rule column says whether that channel\'s simulated CAC is under target.',
+ tl:'A 12-week launch sequence: prepare (W1–3), launch (W4–6), scale or cut (W7–12). Ticks are saved per project in this browser.',
+ comp:'Things to verify for this market before spending money. This is a checklist, not legal advice — confirm with the source or a licensed professional.',
+ copy:'Template copy from the project fields and best segment. Character counts help with platform limits. <b>Draft with Claude</b> writes 3 variants with no invented claims.',
+ utm:'Builds tracked links so your analytics can tell which channel and post produced each visit. Use one campaign name per launch and change content per ad.',
+ trk:'Log real weekly numbers. Each channel is judged against target CAC: <b>Scale</b> if at or under target, <b>Hold</b> if within 1.5×, <b>Cut</b> once spend reaches 2× target without hitting it.',
+ plist:'All projects, grouped by folder: <b>Applications / category</b> (your ~/Applications tree) and <b>Projects</b> (~/Projects and work in progress). Prices are placeholders until you set them. Pick one to simulate. Import your local folders from Configuration → Import folder listing.',
+ pedit:'Name, folder, market and the three lines that drive the analysis and copy: what it does, the buyer\'s pain and the outcome promised.'};
+document.addEventListener('click',e=>{const b=e.target.closest('.info');if(!b)return;const k=b.dataset.info,box=document.querySelector(`.explain[data-for="${k}"]`);if(!box)return;if(!box.innerHTML)box.innerHTML=INFO[k]||'';box.hidden=!box.hidden;b.setAttribute('aria-expanded',!box.hidden)});
+$('#helpBody').innerHTML=['kpis','funnel','pcurve','channels','skpi','matrix','trk'].map(k=>`<p>${INFO[k]}</p>`).join('')+'<p><b>Limits.</b> Channel costs, engagement and willingness to pay are editable model assumptions (Configuration → Model assumptions), not market benchmarks. Use the results to compare options for the same product, then replace assumptions with your real numbers from the Phase 2 tracker.</p>';
+
+/* ---------- start ---------- */
+renderNav();fillInputs();fillEditor();applyTheme();
+show(location.hash.slice(1)||'sim');
+run();
+}
+</script>
+</body>
+</html>
